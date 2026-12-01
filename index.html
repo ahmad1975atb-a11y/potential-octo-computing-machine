@@ -100,6 +100,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ الذاكرة</button><button id="clearMemoryBtn">مسح الذاكرة</button></div>
    <div class="small" id="memoryStatus" aria-live="polite"></div>
   </div>
+  <div class="panel" style="margin-top:12px;background:#0d1a2a">
+   <h2>قاعدة معرفة الفرات</h2>
+   <p class="small">أضف مواد موثقة وصنّفها وابحث فيها. تُحفظ البيانات محلياً في هذا المتصفح، ويستعين المساعد بالمواد الأقرب إلى سؤالك.</p>
+   <label for="kbTitle">عنوان المادة</label>
+   <input id="kbTitle" maxlength="180" placeholder="مثال: تاريخ الجسر المعلّق">
+   <label for="kbCategory">التصنيف</label>
+   <select id="kbCategory"><option value="تاريخ دير الزور">تاريخ دير الزور</option><option value="الآثار والمعالم">الآثار والمعالم</option><option value="الشخصيات">الشخصيات</option><option value="الثورة والشهداء">الثورة والشهداء</option><option value="الوثائق والبحوث">الوثائق والبحوث</option><option value="شهادات وروايات">شهادات وروايات</option><option value="أخرى">أخرى</option></select>
+   <label for="kbContent">المحتوى</label>
+   <textarea id="kbContent" rows="5" maxlength="12000" placeholder="اكتب المادة أو المعلومة هنا..."></textarea>
+   <label for="kbSource">المصدر أو المرجع (اختياري)</label>
+   <input id="kbSource" maxlength="500" placeholder="اسم كتاب، وثيقة، رابط، أو صاحب شهادة">
+   <div class="tools"><button class="primary" id="kbSaveBtn">إضافة إلى قاعدة المعرفة</button><button id="kbCancelBtn" class="hidden">إلغاء التعديل</button></div>
+   <label for="kbSearch">البحث في المواد المحفوظة</label>
+   <input id="kbSearch" placeholder="ابحث بالعنوان أو المحتوى أو التصنيف...">
+   <div class="small" id="kbStatus" aria-live="polite"></div>
+   <div id="kbList" class="grid" style="margin-top:10px"></div>
+  </div>
  </section>
  <section id="heritage" class="panel hidden">
   <h2>من ذاكرة دير الزور</h2>
@@ -171,7 +188,8 @@ async function send(){
  $("sendBtn").disabled=true;$("status").textContent="الفرات AI يكتب الرد...";
  const model=(localStorage.getItem(MODEL)||"gemini-3.5-flash").trim();
  const contents=history.slice(-24).map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.text}]}));
- const system="أنت الفرات AI، مساعد عربي مهني ودقيق. أجب بالعربية الواضحة. كن صريحاً ولا تختلق معلومات أو مصادر. في التحليل السياسي افصل الوقائع عن الاستنتاجات والسيناريوهات. إذا لم تعرف معلومة فقل ذلك بوضوح. عند الحديث عن دير الزور احترم الذاكرة المحلية وميّز بين الرواية والمعلومة الموثقة."+(memoryText.trim()?"\n\nملاحظات محفوظة في ذاكرة المستخدم (اعتبرها سياقاً مساعداً لا حقائق مؤكدة تلقائياً):\n"+memoryText:"");
+ const relevantKnowledge=selectKnowledge(text);
+ const system="أنت الفرات AI، مساعد عربي مهني ودقيق. أجب بالعربية الواضحة. كن صريحاً ولا تختلق معلومات أو مصادر. في التحليل السياسي افصل الوقائع عن الاستنتاجات والسيناريوهات. إذا لم تعرف معلومة فقل ذلك بوضوح. عند الحديث عن دير الزور احترم الذاكرة المحلية وميّز بين الرواية والمعلومة الموثقة."+(memoryText.trim()?"\n\nملاحظات محفوظة في ذاكرة المستخدم (اعتبرها سياقاً مساعداً لا حقائق مؤكدة تلقائياً):\n"+memoryText:"")+(relevantKnowledge?"\n\nمواد ذات صلة من قاعدة معرفة المستخدم (اذكر أنها مواد محفوظة لديه، ولا تعتبرها موثقة تلقائياً):\n"+relevantKnowledge:"");
  try{
   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.65,maxOutputTokens:4096}})});
   let data={};try{data=await response.json();}catch(e){}
@@ -186,6 +204,42 @@ async function send(){
 $("memoryInput").value=memoryText;
 $("saveMemoryBtn").addEventListener("click",()=>{memoryText=$("memoryInput").value.trim();try{localStorage.setItem(MEMORY,memoryText);$("memoryStatus").textContent="حُفظت الذاكرة على هذا الجهاز. سيُستخدم محتواها كسياق في الطلبات القادمة.";}catch(e){$("memoryStatus").textContent="تعذر الحفظ؛ قد تكون مساحة التخزين ممتلئة."}});
 $("clearMemoryBtn").addEventListener("click",()=>{if(confirm("هل تريد مسح الذاكرة المحفوظة على هذا الجهاز؟")){memoryText="";localStorage.removeItem(MEMORY);$("memoryInput").value="";$("memoryStatus").textContent="تم مسح الذاكرة المحلية."}});
+const KB="furat_ai_knowledge_v1";
+let knowledge=[],editingKnowledgeId=null;
+try{knowledge=JSON.parse(localStorage.getItem(KB)||"[]");if(!Array.isArray(knowledge))knowledge=[];}catch(e){knowledge=[];}
+function persistKnowledge(){try{localStorage.setItem(KB,JSON.stringify(knowledge));return true;}catch(e){$("kbStatus").textContent="تعذر الحفظ؛ ربما امتلأت مساحة التخزين.";return false;}}
+function renderKnowledge(){
+ const q=$("kbSearch").value.trim().toLowerCase(),list=$("kbList");list.replaceChildren();
+ const found=knowledge.filter(x=>[x.title,x.category,x.content,x.source].join(" ").toLowerCase().includes(q));
+ $("kbStatus").textContent="عدد المواد المحفوظة: "+knowledge.length+" · نتائج البحث: "+found.length;
+ if(!found.length){const p=document.createElement("p");p.className="small";p.textContent="لا توجد مواد مطابقة. أضف مادة جديدة أو غيّر كلمات البحث.";list.append(p);return;}
+ found.forEach(item=>{
+  const card=document.createElement("article");card.className="place";
+  const h=document.createElement("h3");h.textContent=item.title;
+  const cat=document.createElement("div");cat.className="small";cat.textContent=item.category;
+  const body=document.createElement("p");body.textContent=item.content;
+  const source=document.createElement("div");source.className="small";source.textContent=item.source?"المصدر: "+item.source:"";
+  const actions=document.createElement("div");actions.className="tools";
+  const edit=document.createElement("button");edit.textContent="تعديل";edit.addEventListener("click",()=>{editingKnowledgeId=item.id;$("kbTitle").value=item.title;$("kbCategory").value=item.category;$("kbContent").value=item.content;$("kbSource").value=item.source||"";$("kbSaveBtn").textContent="حفظ التعديلات";$("kbCancelBtn").classList.remove("hidden");$("kbTitle").focus();});
+  const del=document.createElement("button");del.textContent="حذف";del.addEventListener("click",()=>{if(confirm("هل تريد حذف هذه المادة من قاعدة المعرفة؟")){knowledge=knowledge.filter(x=>x.id!==item.id);if(persistKnowledge())renderKnowledge();}});
+  actions.append(edit,del);card.append(h,cat,body,source,actions);list.append(card);
+ });
+}
+function resetKnowledgeForm(){editingKnowledgeId=null;$("kbTitle").value="";$("kbContent").value="";$("kbSource").value="";$("kbSaveBtn").textContent="إضافة إلى قاعدة المعرفة";$("kbCancelBtn").classList.add("hidden");}
+function selectKnowledge(question){
+ const words=question.toLowerCase().split(/[\s،؛,.!?؟]+/).filter(w=>w.length>2);
+ return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\nالتصنيف: "+x.item.category+"\nالمحتوى: "+x.item.content+"\nالمصدر: "+(x.item.source||"غير محدد")).join("\n\n---\n\n").slice(0,18000);
+}
+$("kbSaveBtn").addEventListener("click",()=>{
+ const title=$("kbTitle").value.trim(),content=$("kbContent").value.trim();
+ if(!title||!content){$("kbStatus").textContent="أدخل عنوان المادة ومحتواها أولاً.";return;}
+ const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),updatedAt:new Date().toISOString()};
+ if(editingKnowledgeId)knowledge=knowledge.map(x=>x.id===editingKnowledgeId?item:x);else knowledge.unshift(item);
+ if(persistKnowledge()){resetKnowledgeForm();renderKnowledge();$("kbStatus").textContent="تم حفظ المادة بنجاح على هذا الجهاز.";}
+});
+$("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
+$("kbSearch").addEventListener("input",renderKnowledge);
+renderKnowledge();
 $("sendBtn").addEventListener("click",send);
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
 $("settingsBtn").addEventListener("click",()=>{$("apiKey").value=localStorage.getItem(KEY)||"";$("model").value=localStorage.getItem(MODEL)||"gemini-3.5-flash";$("settingsDialog").showModal();});
