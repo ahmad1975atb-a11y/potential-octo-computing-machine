@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "furat-ai-v11";
+const CACHE_NAME = "furat-ai-v12";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
