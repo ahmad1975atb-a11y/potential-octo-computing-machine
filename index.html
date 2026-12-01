@@ -160,6 +160,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
  </nav>
  <section id="assistant" class="panel">
   <h2>المحادثة مع الفرات AI</h2>
+  <div class="tools" style="align-items:center;margin:0 0 10px">
+   <label for="conversationSelect" style="margin:0;min-width:80px">المحادثات المحفوظة</label>
+   <select id="conversationSelect" aria-label="اختر محادثة محفوظة" style="flex:1;min-width:150px"></select>
+   <button id="renameConversationBtn" type="button">إعادة تسمية</button>
+   <button id="deleteConversationBtn" type="button">حذف المحادثة</button>
+  </div>
+  <div class="small" id="conversationStatus" aria-live="polite">تُحفظ المحادثات على هذا الجهاز والمتصفح.</div>
   <div id="chat" aria-live="polite"></div>
   <div class="composer">
    <textarea id="prompt" rows="2" placeholder="اكتب سؤالك هنا... (Enter للإرسال، وShift+Enter لسطر جديد)"></textarea>
@@ -250,10 +257,48 @@ const $=id=>document.getElementById(id);
 const KEY="furat_ai_gemini_key_v2", MODEL="furat_ai_model_v2", HISTORY="furat_ai_history_v2", MEMORY="furat_ai_memory_v1";
 let history=[];
 try{history=JSON.parse(localStorage.getItem(HISTORY)||"[]");if(!Array.isArray(history))history=[];}catch(e){history=[];}
+const CONVERSATIONS="furat_ai_conversations_v1", ACTIVE_CONVERSATION="furat_ai_active_conversation_v1";
+let conversations=[],activeConversationId="";
+try{conversations=JSON.parse(localStorage.getItem(CONVERSATIONS)||"[]");if(!Array.isArray(conversations))conversations=[];}catch(e){conversations=[];}
+try{activeConversationId=localStorage.getItem(ACTIVE_CONVERSATION)||"";}catch(e){}
+if(!conversations.length){
+ const id="conv-"+Date.now();
+ conversations=[{id,title:history.find(x=>x.role==="user")?.text?.slice(0,36)||"المحادثة السابقة",updatedAt:new Date().toISOString(),history:history.slice(-50)}];
+ activeConversationId=id;
+}else{
+ let active=conversations.find(x=>x.id===activeConversationId);
+ if(!active){active=conversations[0];activeConversationId=active.id;}
+ history=Array.isArray(active.history)?active.history:[];
+}
+function persistConversations(){
+ try{localStorage.setItem(CONVERSATIONS,JSON.stringify(conversations));localStorage.setItem(ACTIVE_CONVERSATION,activeConversationId);return true;}
+ catch(e){$("status").textContent="تعذر حفظ المحادثات؛ قد تكون مساحة التخزين ممتلئة.";return false;}
+}
+function renderConversationControls(){
+ const select=$("conversationSelect");if(!select)return;
+ select.replaceChildren();
+ conversations.slice().sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).forEach(c=>{
+  const option=document.createElement("option");option.value=c.id;option.textContent=c.title||"محادثة بدون عنوان";select.append(option);
+ });
+ select.value=activeConversationId;
+ $("deleteConversationBtn").disabled=conversations.length===0;
+}
 let recognition=null, voiceMode=false;
 let memoryText=localStorage.getItem(MEMORY)||"";
 
-function saveHistory(){try{localStorage.setItem(HISTORY,JSON.stringify(history.slice(-50)));}catch(e){$("status").textContent="تعذر حفظ سجل المحادثة في المتصفح.";}}
+function saveHistory(){
+ try{
+  localStorage.setItem(HISTORY,JSON.stringify(history.slice(-50)));
+  const active=conversations.find(x=>x.id===activeConversationId);
+  if(active){
+   active.history=history.slice(-50);active.updatedAt=new Date().toISOString();
+   if(active.title==="محادثة جديدة"){
+    const first=history.find(x=>x.role==="user");if(first)active.title=first.text.slice(0,36)+(first.text.length>36?"…":"");
+   }
+   persistConversations();renderConversationControls();
+  }
+ }catch(e){$("status").textContent="تعذر حفظ سجل المحادثة في المتصفح.";}
+}
 function render(){
  $("chat").replaceChildren();
  if(!history.length){
@@ -394,8 +439,38 @@ $("testConnection").addEventListener("click",async()=>{
 });
 $("saveSettings").addEventListener("click",()=>{const key=$("apiKey").value.trim(),model=$("model").value.trim();if(!key){$("status").textContent="أدخل مفتاح Gemini API أولاً.";return;}if(!model){$("status").textContent="أدخل اسم النموذج.";return;}localStorage.setItem(KEY,key);localStorage.setItem(MODEL,model);$("settingsDialog").close();$("status").textContent="حُفظت الإعدادات على هذا المتصفح.";});
 $("deleteKey").addEventListener("click",()=>{localStorage.removeItem(KEY);$("apiKey").value="";$("status").textContent="حُذف المفتاح المحفوظ من هذا المتصفح.";});
-$("newBtn").addEventListener("click",()=>{if(confirm("بدء محادثة جديدة؟")){history=[];saveHistory();render();$("status").textContent="بدأت محادثة جديدة."; }});
-$("clearBtn").addEventListener("click",()=>{if(confirm("مسح سجل المحادثة المحفوظ؟")){history=[];saveHistory();render();}});
+function createConversation(){
+ const id="conv-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+ conversations.push({id,title:"محادثة جديدة",updatedAt:new Date().toISOString(),history:[]});
+ activeConversationId=id;history=[];persistConversations();saveHistory();renderConversationControls();render();
+ $("conversationStatus").textContent="بدأت محادثة جديدة. ستُحفظ تلقائياً على هذا الجهاز.";
+}
+$("newBtn").addEventListener("click",createConversation);
+$("conversationSelect").addEventListener("change",()=>{
+ const selected=conversations.find(x=>x.id===$("conversationSelect").value);if(!selected)return;
+ const current=conversations.find(x=>x.id===activeConversationId);if(current)current.history=history.slice(-50);
+ activeConversationId=selected.id;history=Array.isArray(selected.history)?selected.history.slice(-50):[];
+ persistConversations();localStorage.setItem(HISTORY,JSON.stringify(history));renderConversationControls();render();
+ $("conversationStatus").textContent="تعرض الآن: "+(selected.title||"محادثة بدون عنوان");
+});
+$("renameConversationBtn").addEventListener("click",()=>{
+ const active=conversations.find(x=>x.id===activeConversationId);if(!active)return;
+ const name=prompt("اكتب اسماً واضحاً للمحادثة:",active.title||"محادثة جديدة");
+ if(name===null)return;const clean=name.trim();if(!clean){$("conversationStatus").textContent="لم يتغير الاسم؛ أدخل اسماً غير فارغ.";return;}
+ active.title=clean.slice(0,80);active.updatedAt=new Date().toISOString();persistConversations();renderConversationControls();
+ $("conversationStatus").textContent="تم تحديث اسم المحادثة.";
+});
+$("deleteConversationBtn").addEventListener("click",()=>{
+ const active=conversations.find(x=>x.id===activeConversationId);if(!active)return;
+ if(!confirm("هل تريد حذف هذه المحادثة نهائياً من هذا الجهاز؟"))return;
+ conversations=conversations.filter(x=>x.id!==activeConversationId);
+ if(!conversations.length){createConversation();$("conversationStatus").textContent="حُذفت المحادثة السابقة وأنشأنا مساحة محادثة جديدة.";return;}
+ const next=conversations.slice().sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""))[0];
+ activeConversationId=next.id;history=Array.isArray(next.history)?next.history.slice(-50):[];
+ persistConversations();localStorage.setItem(HISTORY,JSON.stringify(history));renderConversationControls();render();
+ $("conversationStatus").textContent="حُذفت المحادثة، وانتقلت إلى محادثة أخرى.";
+});
+$("clearBtn").addEventListener("click",()=>{if(confirm("مسح سجل هذه المحادثة فقط؟")){history=[];saveHistory();render();$("status").textContent="تم مسح سجل المحادثة الحالية.";}});
 $("voiceBtn").addEventListener("click",()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){$("status").textContent="التعرف على الكلام غير مدعوم في هذا المتصفح. استخدم Chrome المحدّث أو اكتب رسالتك.";return;}
@@ -413,6 +488,8 @@ document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click
  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
  ["assistant","heritage","about","knowledge"].forEach(id=>$(id).classList.toggle("hidden",id!==btn.dataset.tab));
 }));
+persistConversations();
+renderConversationControls();
 render();
 if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
