@@ -181,10 +181,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
   <div class="panel" style="margin-top:12px;background:#0d1a2a">
    <h2>ذاكرة الفرات الخاصة</h2>
    <p class="small">احفظ هنا معلومات أو تفضيلات تريد من المساعد مراعاتها في المحادثات القادمة. تُخزّن على هذا الجهاز والمتصفح فقط، ولا تُرفع إلى المستودع.</p>
-   <label for="memoryInput">ملاحظات الذاكرة</label>
-   <textarea id="memoryInput" rows="4" maxlength="5000" placeholder="مثال: أفضّل الإجابات العربية المباشرة، ومشروعي هو توثيق تاريخ دير الزور..."></textarea>
-   <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ الذاكرة</button><button id="clearMemoryBtn">مسح الذاكرة</button><button id="exportMemoryBtn">تنزيل نسخة الذاكرة</button><button id="importMemoryBtn">استيراد نسخة الذاكرة</button><input id="memoryImportFile" class="hidden" type="file" accept=".json,application/json"></div>
-   <div class="small" id="memoryStatus" aria-live="polite">يمكنك الاحتفاظ بنسخة احتياطية ونقل الذاكرة إلى متصفح آخر.</div>
+   <label for="memoryCategory">قسم الذاكرة</label>
+   <select id="memoryCategory">
+    <option value="معلومات عامة">معلومات عامة</option><option value="ذاكرة الفرات">ذاكرة الفرات</option><option value="مشروع ذاكرة الأجيال">مشروع ذاكرة الأجيال</option><option value="تفضيلات العمل">تفضيلات العمل</option><option value="معلومات توثيقية">معلومات توثيقية</option><option value="ملاحظات مستوردة">ملاحظات مستوردة</option><option value="أخرى">أخرى</option>
+   </select>
+   <label for="memoryInput">محتوى القسم</label>
+   <textarea id="memoryInput" rows="4" maxlength="10000" placeholder="اكتب المعلومات التي تريد حفظها في هذا القسم..."></textarea>
+   <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ هذا القسم</button><button id="clearMemoryBtn">حذف هذا القسم</button><button id="exportMemoryBtn">تنزيل نسخة الذاكرة</button><button id="importMemoryBtn">استيراد نسخة الذاكرة</button><input id="memoryImportFile" class="hidden" type="file" accept=".json,application/json"></div>
+   <label for="memorySearch">البحث في الذاكرة</label>
+   <input id="memorySearch" placeholder="ابحث عن كلمة أو معلومة محفوظة...">
+   <div id="memorySearchResults" class="small" aria-live="polite"></div>
+   <div class="small" id="memoryStatus" aria-live="polite">الأقسام تحفظ محلياً على هذا الجهاز. احفظ نسخة احتياطية لنقلها إلى جهاز آخر.</div>
   </div>
 
  </section>
@@ -284,7 +291,61 @@ function renderConversationControls(){
  $("deleteConversationBtn").disabled=conversations.length===0;
 }
 let recognition=null, voiceMode=false;
-let memoryText=localStorage.getItem(MEMORY)||"";
+const MEMORY_CATEGORIES=["معلومات عامة","ذاكرة الفرات","مشروع ذاكرة الأجيال","تفضيلات العمل","معلومات توثيقية","ملاحظات مستوردة","أخرى"];
+let memorySections={},activeMemoryCategory="معلومات عامة",memoryText="";
+try{
+ const storedMemory=localStorage.getItem(MEMORY)||"";
+ if(storedMemory){
+  let parsedMemory=null;try{parsedMemory=JSON.parse(storedMemory);}catch(e){}
+  if(parsedMemory&&parsedMemory.format==="furat-ai-memory"&&parsedMemory.sections&&typeof parsedMemory.sections==="object"&&!Array.isArray(parsedMemory.sections)){
+   memorySections=Object.fromEntries(Object.entries(parsedMemory.sections).filter(([k,v])=>typeof k==="string"&&typeof v==="string"));
+  }else if(parsedMemory&&typeof parsedMemory.memory==="string"){
+   memorySections["ملاحظات مستوردة"]=parsedMemory.memory;
+  }else if(typeof parsedMemory==="string"){
+   memorySections["ملاحظات مستوردة"]=parsedMemory;
+  }else if(!parsedMemory){
+   memorySections["ملاحظات مستوردة"]=storedMemory;
+  }
+ }
+}catch(e){memorySections={};}
+function compileMemoryText(){
+ return Object.entries(memorySections).filter(([,v])=>String(v||"").trim()).map(([k,v])=>"## "+k+"\n"+v).join("\n\n");
+}
+function persistMemorySections(){
+ try{
+  localStorage.setItem(MEMORY,JSON.stringify({format:"furat-ai-memory",version:2,updatedAt:new Date().toISOString(),sections:memorySections}));
+  memoryText=compileMemoryText();return true;
+ }catch(e){$("memoryStatus").textContent="تعذر حفظ الذاكرة؛ قد تكون مساحة التخزين ممتلئة.";return false;}
+}
+function refreshMemorySections(){
+ const select=$("memoryCategory"),keys=[...new Set([...MEMORY_CATEGORIES,...Object.keys(memorySections)])];
+ select.replaceChildren();
+ keys.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.append(option);});
+ if(!keys.includes(activeMemoryCategory))activeMemoryCategory=keys[0]||"معلومات عامة";
+ select.value=activeMemoryCategory;
+ $("memoryInput").value=memorySections[activeMemoryCategory]||"";
+ memoryText=compileMemoryText();
+ $("memoryStatus").textContent="الأقسام المحفوظة: "+Object.keys(memorySections).filter(k=>String(memorySections[k]||"").trim()).length+" · تُستخدم المعلومات المحفوظة كسياق في المحادثات القادمة.";
+ renderMemorySearch();
+}
+function renderMemorySearch(){
+ const q=($("memorySearch")?.value||"").trim().toLowerCase(),out=$("memorySearchResults");
+ if(!out)return;out.replaceChildren();
+ const matches=Object.entries(memorySections).filter(([name,value])=>!q||(name+" "+value).toLowerCase().includes(q));
+ if(!q){out.textContent="عدد الأقسام التي تحتوي على معلومات: "+matches.filter(([,v])=>String(v||"").trim()).length;return;}
+ if(!matches.length){out.textContent="لا توجد نتائج مطابقة.";return;}
+ matches.forEach(([name,value])=>{
+  const snippet=String(value||"").replace(/\s+/g," ").slice(0,150);
+  const button=document.createElement("button");button.type="button";button.style.margin="4px";button.textContent=name+" — "+snippet;
+  button.addEventListener("click",()=>{saveActiveMemory(false);activeMemoryCategory=name;refreshMemorySections();});
+  out.append(button);
+ });
+}
+function saveActiveMemory(showMessage=true){
+ memorySections[activeMemoryCategory]=$("memoryInput").value.trim();
+ if(persistMemorySections()){if(showMessage)$("memoryStatus").textContent="تم حفظ قسم «"+activeMemoryCategory+"» بنجاح. سيُستخدم محتواه في المحادثات الجديدة.";return true;}
+ return false;
+}
 
 function saveHistory(){
  try{
@@ -329,7 +390,8 @@ async function send(){
  const model=(localStorage.getItem(MODEL)||"gemini-3.8-flash").trim();
  const contents=history.slice(-24).map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.text}]}));
  const relevantKnowledge=selectKnowledge(text);
- const system="أنت الفرات AI، مساعد عربي مهني ودقيق. أجب بالعربية الواضحة. كن صريحاً ولا تختلق معلومات أو مصادر. في التحليل السياسي افصل الوقائع عن الاستنتاجات والسيناريوهات. إذا لم تعرف معلومة فقل ذلك بوضوح. عند الحديث عن دير الزور احترم الذاكرة المحلية وميّز بين الرواية والمعلومة الموثقة."+(memoryText.trim()?"\n\nملاحظات محفوظة في ذاكرة المستخدم (اعتبرها سياقاً مساعداً لا حقائق مؤكدة تلقائياً):\n"+memoryText:"")+(relevantKnowledge?"\n\nمواد ذات صلة من قاعدة معرفة المستخدم (اذكر أنها مواد محفوظة لديه، ولا تعتبرها موثقة تلقائياً):\n"+relevantKnowledge:"");
+ memoryText=compileMemoryText();
+ const system="أنت الفرات AI، مساعد عربي مهني ودقيق. أجب بالعربية الواضحة. كن صريحاً ولا تختلق معلومات أو مصادر. في التحليل السياسي افصل الوقائع عن الاستنتاجات والسيناريوهات. إذا لم تعرف معلومة فقل ذلك بوضوح. عند الحديث عن دير الزور احترم الذاكرة المحلية وميّز بين الرواية والمعلومة الموثقة."+(memoryText.trim()?"\n\nذاكرة المستخدم الدائمة، مقسمة حسب الموضوع (اعتبرها سياقاً مساعداً لا حقائق مؤكدة تلقائياً، وحافظ على الفصل بين المشاريع):\n"+memoryText:"")+(relevantKnowledge?"\n\nمواد ذات صلة من قاعدة معرفة المستخدم (اذكر أنها مواد محفوظة لديه، ولا تعتبرها موثقة تلقائياً):\n"+relevantKnowledge:"");
  try{
   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.65,maxOutputTokens:4096}})});
   let data={};try{data=await response.json();}catch(e){}
@@ -341,28 +403,47 @@ async function send(){
  }catch(e){history.push({role:"assistant",text:"تعذر الحصول على الرد.\n"+e.message});saveHistory();render();$("status").textContent="تعذر إكمال الطلب. راجع المفتاح والنموذج والاتصال.";}
  finally{$("sendBtn").disabled=false;$("prompt").focus();}
 }
-$("memoryInput").value=memoryText;
-$("saveMemoryBtn").addEventListener("click",()=>{memoryText=$("memoryInput").value.trim();try{localStorage.setItem(MEMORY,memoryText);$("memoryStatus").textContent="حُفظت الذاكرة على هذا الجهاز. سيُستخدم محتواها كسياق في الطلبات القادمة.";}catch(e){$("memoryStatus").textContent="تعذر الحفظ؛ قد تكون مساحة التخزين ممتلئة."}});
-$("clearMemoryBtn").addEventListener("click",()=>{if(confirm("هل تريد مسح الذاكرة المحفوظة على هذا الجهاز؟")){memoryText="";localStorage.removeItem(MEMORY);$("memoryInput").value="";$("memoryStatus").textContent="تم مسح الذاكرة المحلية."}});
+refreshMemorySections();
+$("memoryCategory").addEventListener("change",()=>{
+ saveActiveMemory(false);
+ activeMemoryCategory=$("memoryCategory").value;
+ refreshMemorySections();
+});
+$("memorySearch").addEventListener("input",renderMemorySearch);
+$("saveMemoryBtn").addEventListener("click",()=>saveActiveMemory(true));
+$("clearMemoryBtn").addEventListener("click",()=>{
+ if(!confirm("هل تريد حذف قسم «"+activeMemoryCategory+"» فقط؟"))return;
+ delete memorySections[activeMemoryCategory];
+ if(persistMemorySections()){refreshMemorySections();$("memoryStatus").textContent="حُذف القسم المحدد فقط، وبقية أقسام الذاكرة محفوظة.";}
+});
 $("exportMemoryBtn").addEventListener("click",()=>{
- const payload={format:"furat-ai-memory",version:1,exportedAt:new Date().toISOString(),memory:memoryText};
+ saveActiveMemory(false);
+ const payload={format:"furat-ai-memory",version:2,exportedAt:new Date().toISOString(),sections:memorySections,memory:compileMemoryText()};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="furat-ai-memory-backup-"+new Date().toISOString().slice(0,10)+".json";
  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
- $("memoryStatus").textContent="تم تنزيل نسخة احتياطية من الذاكرة. احتفظ بالملف في مكان آمن.";
+ $("memoryStatus").textContent="تم تنزيل نسخة احتياطية تشمل "+Object.keys(memorySections).length+" قسماً.";
 });
 $("importMemoryBtn").addEventListener("click",()=>$("memoryImportFile").click());
 $("memoryImportFile").addEventListener("change",async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
-  if(file.size>30000)throw new Error("حجم الملف أكبر من الحد المسموح.");
-  const parsed=JSON.parse(await file.text());
-  const imported=typeof parsed==="string"?parsed:parsed.memory;
-  if(typeof imported!=="string")throw new Error("الملف لا يحتوي على ذاكرة صالحة.");
-  if(imported.length>5000)throw new Error("الذاكرة تتجاوز الحد المسموح وهو 5000 حرف.");
-  memoryText=imported;localStorage.setItem(MEMORY,memoryText);$("memoryInput").value=memoryText;
-  $("memoryStatus").textContent="تم استيراد الذاكرة وحفظها على هذا الجهاز بنجاح.";
+  if(file.size>200000)throw new Error("حجم الملف أكبر من الحد المسموح (200 كيلوبايت).");
+  const parsed=JSON.parse(await file.text());let importedSections={};
+  if(parsed&&parsed.sections&&typeof parsed.sections==="object"&&!Array.isArray(parsed.sections)){
+   importedSections=Object.fromEntries(Object.entries(parsed.sections).filter(([k,v])=>typeof k==="string"&&typeof v==="string"));
+  }else{
+   const imported=typeof parsed==="string"?parsed:parsed.memory;
+   if(typeof imported!=="string")throw new Error("الملف لا يحتوي على ذاكرة صالحة.");
+   importedSections["ملاحظات مستوردة"]=imported;
+  }
+  const total=Object.values(importedSections).reduce((n,v)=>n+v.length,0);
+  if(!Object.keys(importedSections).length||total>100000)throw new Error("الملف فارغ أو يتجاوز حد الذاكرة المسموح.");
+  memorySections=importedSections;activeMemoryCategory=Object.keys(memorySections)[0]||"معلومات عامة";
+  if(!persistMemorySections())throw new Error("تعذر حفظ البيانات المستوردة على هذا الجهاز.");
+  refreshMemorySections();
+  $("memoryStatus").textContent="تم استيراد "+Object.keys(memorySections).length+" أقسام وحفظها على هذا الجهاز.";
  }catch(err){$("memoryStatus").textContent="تعذر استيراد الذاكرة: "+err.message;}
  finally{e.target.value="";}
 });
