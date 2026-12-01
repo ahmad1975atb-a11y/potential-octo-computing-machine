@@ -1,13 +1,12 @@
 {
-  "name": "الفرات AI",
+  "name": "الفرات AI - ذاكرة الفرات",
   "short_name": "الفرات AI",
-  "description": "المساعد الذكي العربي للبحث والحوار والتحليل",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1425",
-  "theme_color": "#10213a",
-  "icons": []
+  "background_color": "#081321",
+  "theme_color": "#101d32",
+  "description": "مساعد عربي للحوار والبحث والتوثيق وذاكرة دير الزور"
 }
