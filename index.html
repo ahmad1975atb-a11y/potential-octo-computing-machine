@@ -77,6 +77,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
  <nav class="tabs" aria-label="أقسام البرنامج">
   <button class="active" data-tab="assistant">المساعد الذكي</button>
   <button data-tab="heritage">معالم وآثار دير الزور</button>
+  <button data-tab="knowledge">قاعدة المعرفة</button>
   <button data-tab="about">عن البرنامج</button>
  </nav>
  <section id="assistant" class="panel">
@@ -100,6 +101,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ الذاكرة</button><button id="clearMemoryBtn">مسح الذاكرة</button></div>
    <div class="small" id="memoryStatus" aria-live="polite"></div>
   </div>
+
+ </section>
+ <section id="knowledge" class="panel hidden">
   <div class="panel" style="margin-top:12px;background:#0d1a2a">
    <h2>قاعدة معرفة الفرات</h2>
    <p class="small">أضف مواد موثقة وصنّفها وابحث فيها. تُحفظ البيانات محلياً في هذا المتصفح، ويستعين المساعد بالمواد الأقرب إلى سؤالك.</p>
@@ -118,6 +122,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <div id="kbList" class="grid" style="margin-top:10px"></div>
   </div>
  </section>
+
  <section id="heritage" class="panel hidden">
   <h2>من ذاكرة دير الزور</h2>
   <p class="small">نافذة أولية للتعريف بالمعالم. يمكن توسيعها لاحقاً بصور موثقة وخرائط ومقالات ومراجع، مع التمييز بين المعلومة التاريخية وما يحتاج إلى توثيق إضافي.</p>
@@ -263,7 +268,7 @@ $("voiceBtn").addEventListener("click",()=>{
 $("stopBtn").addEventListener("click",stopVoice);
 document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
- ["assistant","heritage","about"].forEach(id=>$(id).classList.toggle("hidden",id!==btn.dataset.tab));
+ ["assistant","heritage","about","knowledge"].forEach(id=>$(id).classList.toggle("hidden",id!==btn.dataset.tab));
 }));
 render();
 if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
