@@ -52,6 +52,15 @@ dialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
 .hidden{display:none!important}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 @media(min-width:700px){main{padding:22px}.hero{padding:30px}}
+
+/* الهوية البصرية والصور التراثية */
+.hero{background-image:linear-gradient(90deg,rgba(7,18,32,.92),rgba(7,18,32,.64)),url('https://commons.wikimedia.org/wiki/Special:FilePath/Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG?width=1400');background-size:cover;background-position:center 46%;min-height:230px;display:flex;flex-direction:column;justify-content:center;text-shadow:0 2px 8px #000}
+.visual-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0 20px}
+.visual-card{margin:0;overflow:hidden;border:1px solid #6c5a39;border-radius:15px;background:#0b1727;box-shadow:0 8px 22px #0004}
+.visual-card img{display:block;width:100%;height:190px;object-fit:cover;background:#172943}
+.visual-card figcaption{padding:10px 12px;color:var(--cream);font-size:13px;line-height:1.7}
+.visual-card figcaption a{color:var(--gold);text-decoration:none;font-size:11px}
+.visual-heading{color:var(--gold);font-size:18px;margin:18px 0 8px}
 </style>
 </head>
 <body>
@@ -129,6 +138,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 
  <section id="heritage" class="panel hidden">
   <h2>من ذاكرة دير الزور</h2>
+  <h3 class="visual-heading">صور من ذاكرة المكان</h3>
+  <div class="visual-gallery" aria-label="معرض صور دير الزور">
+   <figure class="visual-card"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG?width=1000" alt="الجسر المعلّق في دير الزور فوق نهر الفرات" loading="lazy"><figcaption>الجسر المعلّق فوق الفرات — صورة للجسر قبل تدميره.<br><a href="https://commons.wikimedia.org/wiki/File:Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG" target="_blank" rel="noopener">مصدر الصورة وترخيصها: Wikimedia Commons</a></figcaption></figure>
+   <figure class="visual-card"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/PAB_Deir-ez-Zor_Vieux_pont_sur_l%27Euphrate.jpg?width=1000" alt="الجسر المعلّق في دير الزور في ثلاثينيات القرن العشرين" loading="lazy"><figcaption>الجسر المعلّق في ثلاثينيات القرن العشرين — صورة تاريخية.<br><a href="https://commons.wikimedia.org/wiki/File:PAB_Deir-ez-Zor_Vieux_pont_sur_l%27Euphrate.jpg" target="_blank" rel="noopener">مصدر الصورة: Wikimedia Commons</a></figcaption></figure>
+   <figure class="visual-card"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Castle_Rahba.JPG?width=1000" alt="قلعة الرحبة التاريخية قرب الميادين" loading="lazy"><figcaption>قلعة الرحبة قرب الميادين — من معالم الفرات التاريخية.<br><a href="https://commons.wikimedia.org/wiki/Category:Qal%27at_Rahba" target="_blank" rel="noopener">مصدر الصور: Wikimedia Commons</a></figcaption></figure>
+  </div>
   <p class="small">نافذة أولية للتعريف بالمعالم. يمكن توسيعها لاحقاً بصور موثقة وخرائط ومقالات ومراجع، مع التمييز بين المعلومة التاريخية وما يحتاج إلى توثيق إضافي.</p>
   <div class="grid">
    <article class="place"><h3>الجسر المعلّق</h3><p>من أبرز رموز مدينة دير الزور ومعالمها المرتبطة بنهر الفرات. ارتبط في ذاكرة أهل المدينة بالحركة اليومية وصورة المدينة وضفتي النهر.</p></article>
