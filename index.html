@@ -183,8 +183,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <p class="small">احفظ هنا معلومات أو تفضيلات تريد من المساعد مراعاتها في المحادثات القادمة. تُخزّن على هذا الجهاز والمتصفح فقط، ولا تُرفع إلى المستودع.</p>
    <label for="memoryInput">ملاحظات الذاكرة</label>
    <textarea id="memoryInput" rows="4" maxlength="5000" placeholder="مثال: أفضّل الإجابات العربية المباشرة، ومشروعي هو توثيق تاريخ دير الزور..."></textarea>
-   <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ الذاكرة</button><button id="clearMemoryBtn">مسح الذاكرة</button></div>
-   <div class="small" id="memoryStatus" aria-live="polite"></div>
+   <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ الذاكرة</button><button id="clearMemoryBtn">مسح الذاكرة</button><button id="exportMemoryBtn">تنزيل نسخة الذاكرة</button><button id="importMemoryBtn">استيراد نسخة الذاكرة</button><input id="memoryImportFile" class="hidden" type="file" accept=".json,application/json"></div>
+   <div class="small" id="memoryStatus" aria-live="polite">يمكنك الاحتفاظ بنسخة احتياطية ونقل الذاكرة إلى متصفح آخر.</div>
   </div>
 
  </section>
@@ -344,6 +344,28 @@ async function send(){
 $("memoryInput").value=memoryText;
 $("saveMemoryBtn").addEventListener("click",()=>{memoryText=$("memoryInput").value.trim();try{localStorage.setItem(MEMORY,memoryText);$("memoryStatus").textContent="حُفظت الذاكرة على هذا الجهاز. سيُستخدم محتواها كسياق في الطلبات القادمة.";}catch(e){$("memoryStatus").textContent="تعذر الحفظ؛ قد تكون مساحة التخزين ممتلئة."}});
 $("clearMemoryBtn").addEventListener("click",()=>{if(confirm("هل تريد مسح الذاكرة المحفوظة على هذا الجهاز؟")){memoryText="";localStorage.removeItem(MEMORY);$("memoryInput").value="";$("memoryStatus").textContent="تم مسح الذاكرة المحلية."}});
+$("exportMemoryBtn").addEventListener("click",()=>{
+ const payload={format:"furat-ai-memory",version:1,exportedAt:new Date().toISOString(),memory:memoryText};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="furat-ai-memory-backup-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("memoryStatus").textContent="تم تنزيل نسخة احتياطية من الذاكرة. احتفظ بالملف في مكان آمن.";
+});
+$("importMemoryBtn").addEventListener("click",()=>$("memoryImportFile").click());
+$("memoryImportFile").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  if(file.size>30000)throw new Error("حجم الملف أكبر من الحد المسموح.");
+  const parsed=JSON.parse(await file.text());
+  const imported=typeof parsed==="string"?parsed:parsed.memory;
+  if(typeof imported!=="string")throw new Error("الملف لا يحتوي على ذاكرة صالحة.");
+  if(imported.length>5000)throw new Error("الذاكرة تتجاوز الحد المسموح وهو 5000 حرف.");
+  memoryText=imported;localStorage.setItem(MEMORY,memoryText);$("memoryInput").value=memoryText;
+  $("memoryStatus").textContent="تم استيراد الذاكرة وحفظها على هذا الجهاز بنجاح.";
+ }catch(err){$("memoryStatus").textContent="تعذر استيراد الذاكرة: "+err.message;}
+ finally{e.target.value="";}
+});
 const KB="furat_ai_knowledge_v1";
 let knowledge=[],editingKnowledgeId=null;
 try{knowledge=JSON.parse(localStorage.getItem(KB)||"[]");if(!Array.isArray(knowledge))knowledge=[];}catch(e){knowledge=[];}
