@@ -119,6 +119,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <label for="kbSearch">البحث في المواد المحفوظة</label>
    <input id="kbSearch" placeholder="ابحث بالعنوان أو المحتوى أو التصنيف...">
    <div class="small" id="kbStatus" aria-live="polite"></div>
+   <div class="tools" style="margin-top:10px"><button id="kbExportBtn">تصدير نسخة احتياطية</button><button id="kbImportBtn">استيراد نسخة احتياطية</button><input id="kbImportFile" type="file" accept=".json,application/json" class="hidden"></div>
+   <p class="small">الاستيراد يضيف المواد الجديدة ولا يحذف المواد الموجودة. احتفظ بنسخة احتياطية دورياً.</p>
    <div id="kbList" class="grid" style="margin-top:10px"></div>
   </div>
  </section>
@@ -244,6 +246,37 @@ $("kbSaveBtn").addEventListener("click",()=>{
 });
 $("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
 $("kbSearch").addEventListener("input",renderKnowledge);
+$("kbExportBtn").addEventListener("click",()=>{
+ const payload={format:"furat-ai-knowledge",version:1,exportedAt:new Date().toISOString(),items:knowledge};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="furat-ai-knowledge-backup-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("kbStatus").textContent="تم تصدير "+knowledge.length+" مادة في نسخة احتياطية.";
+});
+$("kbImportBtn").addEventListener("click",()=>$("kbImportFile").click());
+$("kbImportFile").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text()),items=Array.isArray(parsed)?parsed:parsed.items;
+  if(!Array.isArray(items))throw new Error("تنسيق الملف غير صحيح.");
+  const valid=items.filter(x=>x&&typeof x.title==="string"&&x.title.trim()&&typeof x.content==="string"&&x.content.trim());
+  if(!valid.length)throw new Error("لا توجد مواد صالحة في الملف.");
+  const fingerprints=new Set(knowledge.map(x=>[x.title,x.category,x.content].join("|")));
+  const ids=new Set(knowledge.map(x=>String(x.id)));let added=0;
+  valid.forEach(x=>{
+   const category=String(x.category||"أخرى"),fingerprint=[x.title.trim(),category,x.content.trim()].join("|");
+   if(fingerprints.has(fingerprint))return;
+   let id=x.id?String(x.id):String(Date.now())+"-"+Math.random().toString(36).slice(2,8);
+   if(ids.has(id))id=String(Date.now())+"-"+Math.random().toString(36).slice(2,8);
+   ids.add(id);fingerprints.add(fingerprint);
+   knowledge.unshift({id,title:x.title.trim(),category,content:x.content.trim(),source:typeof x.source==="string"?x.source:"",updatedAt:x.updatedAt||new Date().toISOString()});added++;
+  });
+  if(added&&persistKnowledge()){renderKnowledge();$("kbStatus").textContent="استوردنا "+added+" مادة جديدة، مع الحفاظ على المواد الحالية.";}
+  else $("kbStatus").textContent="لم تُضف مواد جديدة؛ المواد موجودة مسبقاً.";
+ }catch(err){$("kbStatus").textContent="تعذر الاستيراد: "+err.message;}
+ finally{e.target.value="";}
+});
 renderKnowledge();
 $("sendBtn").addEventListener("click",send);
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
