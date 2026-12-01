@@ -14,7 +14,7 @@ body{margin:0;background:radial-gradient(ellipse at top,#172b47 0,#081321 58%);c
 header{position:sticky;top:0;z-index:5;background:#0d1a2bea;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:11px 14px;display:flex;align-items:center;gap:12px}
 .brandmark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f2d99d,#a77b32);display:grid;place-items:center;color:#142238;font-size:25px;font-weight:900;flex:none}
 .brand{font-weight:900;color:var(--gold);font-size:20px}.sub{font-size:11px;color:var(--muted)}
-.flag{display:flex;gap:3px;margin-top:5px;width:62px;height:13px;border:1px solid #ffffff44;overflow:hidden;border-radius:2px}
+.flag{display:flex;flex-direction:column;gap:0;margin-top:5px;width:62px;height:18px;border:1px solid #ffffff66;overflow:hidden;border-radius:2px}.flag span{min-height:0}.flag-large{width:142px;height:84px;margin:0 auto 9px;border:2px solid #d9b66e;border-radius:7px;box-shadow:0 8px 24px #0008}.flag-large .stars{font-size:clamp(15px,3vw,23px);color:#d62828}.hero-visuals{display:flex;align-items:center;justify-content:center;gap:clamp(22px,7vw,72px);flex-wrap:wrap;margin:20px auto 8px}.hero-symbol{text-align:center;color:#f4efe4;font-size:13px;font-weight:700}.ai-emblem{width:112px;height:112px;display:grid;place-items:center;margin:0 auto 7px;border:1px solid #d9b66e88;border-radius:28px;background:radial-gradient(circle at 50% 40%,#294b70,#101d32 72%);box-shadow:0 0 28px #d9b66e33, inset 0 0 20px #d9b66e18}.ai-emblem svg{width:82px;height:82px;filter:drop-shadow(0 0 8px #d9b66e66)}.hero-visuals .flag-large span{width:100%;flex:1}.hero-visuals .flag-large .w{position:relative}.hero-visuals .flag-large .stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;line-height:1}
 .flag span{height:100%;flex:1}.flag .g{background:#16834b}.flag .w{background:#fff;position:relative}.flag .b{background:#171717}
 .stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;color:#d62828;font-size:9px;line-height:1}
 .actions{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
@@ -81,6 +81,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
   <h1>الفرات AI</h1>
   <p>مساحة عربية للحوار والتحليل والبحث، ونافذة تحفظ معالم دير الزور وذاكرتها وتراثها.</p>
   <div class="credit">إعداد وإشراف: الدكتور أحمد طه البطاح</div>
+  <div class="hero-visuals" aria-label="رموز الهوية البصرية للفرات AI">
+   <div class="hero-symbol">
+    <div class="flag flag-large" role="img" aria-label="علم الثورة السورية بألوانه الأخضر والأبيض والأسود وثلاث نجوم حمراء"><span class="g"></span><span class="w"><span class="stars">★ ★ ★</span></span><span class="b"></span></div>
+    <div>علم الثورة السورية</div>
+   </div>
+   <div class="hero-symbol">
+    <div class="ai-emblem" role="img" aria-label="رمز بصري للذكاء الاصطناعي">
+     <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M50 9 82 27v38L50 83 18 65V27L50 9Z" stroke="#D9B66E" stroke-width="2.5"/>
+      <path d="M50 22v13M50 65v13M22 50h13M65 50h13M30 30l10 10M60 60l10 10M70 30 60 40M40 60 30 70" stroke="#E8D19C" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="34" y="34" width="32" height="32" rx="9" stroke="#F4EFE4" stroke-width="2.5"/>
+      <path d="M42 47h16M42 54h10" stroke="#D9B66E" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="17" r="3.5" fill="#D9B66E"/><circle cx="83" cy="50" r="3.5" fill="#D9B66E"/><circle cx="50" cy="83" r="3.5" fill="#D9B66E"/><circle cx="17" cy="50" r="3.5" fill="#D9B66E"/>
+     </svg>
+    </div>
+    <div>الذكاء الاصطناعي</div>
+   </div>
+  </div>
   <div class="bridge-line"></div>
  </section>
  <nav class="tabs" aria-label="أقسام البرنامج">
