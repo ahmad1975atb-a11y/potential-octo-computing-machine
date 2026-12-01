@@ -238,8 +238,8 @@ function renderKnowledge(){
 }
 function resetKnowledgeForm(){editingKnowledgeId=null;$("kbTitle").value="";$("kbContent").value="";$("kbSource").value="";$("kbVerification").value="يحتاج إلى تحقق";$("kbSaveBtn").textContent="إضافة إلى قاعدة المعرفة";$("kbCancelBtn").classList.add("hidden");}
 function selectKnowledge(question){
- const words=question.toLowerCase().split(/[\\s،؛,.!?؟]+/).filter(w=>w.length>2);
- return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\\nالتصنيف: "+x.item.category+"\\nالمحتوى: "+x.item.content+"\\nالمصدر: "+(x.item.source||"غير محدد")+"\\nحالة التوثيق: "+(x.item.verification||"غير محدد")).join("\\n\\n---\\n\\n").slice(0,18000);
+ const words=question.toLowerCase().split(/[\s،؛,.!?؟]+/).filter(w=>w.length>2);
+ return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\nالتصنيف: "+x.item.category+"\nالمحتوى: "+x.item.content+"\nالمصدر: "+(x.item.source||"غير محدد")+"\nحالة التوثيق: "+(x.item.verification||"غير محدد")).join("\n\n---\n\n").slice(0,18000);
 }
 
 $("kbSaveBtn").addEventListener("click",()=>{
