@@ -115,6 +115,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <textarea id="kbContent" rows="5" maxlength="12000" placeholder="اكتب المادة أو المعلومة هنا..."></textarea>
    <label for="kbSource">المصدر أو المرجع (اختياري)</label>
    <input id="kbSource" maxlength="500" placeholder="اسم كتاب، وثيقة، رابط، أو صاحب شهادة">
+   <label for="kbVerification">حالة التوثيق</label>
+   <select id="kbVerification"><option value="موثق بمصدر">موثق بمصدر</option><option value="شهادة شخصية">شهادة شخصية</option><option value="رواية متداولة">رواية متداولة</option><option value="يحتاج إلى تحقق" selected>يحتاج إلى تحقق</option></select>
    <div class="tools"><button class="primary" id="kbSaveBtn">إضافة إلى قاعدة المعرفة</button><button id="kbCancelBtn" class="hidden">إلغاء التعديل</button></div>
    <label for="kbSearch">البحث في المواد المحفوظة</label>
    <input id="kbSearch" placeholder="ابحث بالعنوان أو المحتوى أو التصنيف...">
@@ -217,7 +219,7 @@ try{knowledge=JSON.parse(localStorage.getItem(KB)||"[]");if(!Array.isArray(knowl
 function persistKnowledge(){try{localStorage.setItem(KB,JSON.stringify(knowledge));return true;}catch(e){$("kbStatus").textContent="تعذر الحفظ؛ ربما امتلأت مساحة التخزين.";return false;}}
 function renderKnowledge(){
  const q=$("kbSearch").value.trim().toLowerCase(),list=$("kbList");list.replaceChildren();
- const found=knowledge.filter(x=>[x.title,x.category,x.content,x.source].join(" ").toLowerCase().includes(q));
+ const found=knowledge.filter(x=>[x.title,x.category,x.content,x.source,x.verification].join(" ").toLowerCase().includes(q));
  $("kbStatus").textContent="عدد المواد المحفوظة: "+knowledge.length+" · نتائج البحث: "+found.length;
  if(!found.length){const p=document.createElement("p");p.className="small";p.textContent="لا توجد مواد مطابقة. أضف مادة جديدة أو غيّر كلمات البحث.";list.append(p);return;}
  found.forEach(item=>{
@@ -225,29 +227,32 @@ function renderKnowledge(){
   const h=document.createElement("h3");h.textContent=item.title;
   const cat=document.createElement("div");cat.className="small";cat.textContent=item.category;
   const body=document.createElement("p");body.textContent=item.content;
-  const source=document.createElement("div");source.className="small";source.textContent=item.source?"المصدر: "+item.source:"";
+  const source=document.createElement("div");source.className="small";source.textContent=item.source?"المصدر: "+item.source:"المصدر: غير محدد";
+  const verification=document.createElement("div");verification.className="small";verification.textContent="حالة التوثيق: "+(item.verification||"غير محدد");
+  const date=document.createElement("div");date.className="small";date.textContent="آخر تحديث: "+(item.updatedAt?new Date(item.updatedAt).toLocaleDateString("ar-EG"):"غير محدد");
   const actions=document.createElement("div");actions.className="tools";
-  const edit=document.createElement("button");edit.textContent="تعديل";edit.addEventListener("click",()=>{editingKnowledgeId=item.id;$("kbTitle").value=item.title;$("kbCategory").value=item.category;$("kbContent").value=item.content;$("kbSource").value=item.source||"";$("kbSaveBtn").textContent="حفظ التعديلات";$("kbCancelBtn").classList.remove("hidden");$("kbTitle").focus();});
+  const edit=document.createElement("button");edit.textContent="تعديل";edit.addEventListener("click",()=>{editingKnowledgeId=item.id;$("kbTitle").value=item.title;$("kbCategory").value=item.category;$("kbContent").value=item.content;$("kbSource").value=item.source||"";$("kbVerification").value=item.verification||"يحتاج إلى تحقق";$("kbSaveBtn").textContent="حفظ التعديلات";$("kbCancelBtn").classList.remove("hidden");$("kbTitle").focus();});
   const del=document.createElement("button");del.textContent="حذف";del.addEventListener("click",()=>{if(confirm("هل تريد حذف هذه المادة من قاعدة المعرفة؟")){knowledge=knowledge.filter(x=>x.id!==item.id);if(persistKnowledge())renderKnowledge();}});
-  actions.append(edit,del);card.append(h,cat,body,source,actions);list.append(card);
+  actions.append(edit,del);card.append(h,cat,body,source,verification,date,actions);list.append(card);
  });
 }
-function resetKnowledgeForm(){editingKnowledgeId=null;$("kbTitle").value="";$("kbContent").value="";$("kbSource").value="";$("kbSaveBtn").textContent="إضافة إلى قاعدة المعرفة";$("kbCancelBtn").classList.add("hidden");}
+function resetKnowledgeForm(){editingKnowledgeId=null;$("kbTitle").value="";$("kbContent").value="";$("kbSource").value="";$("kbVerification").value="يحتاج إلى تحقق";$("kbSaveBtn").textContent="إضافة إلى قاعدة المعرفة";$("kbCancelBtn").classList.add("hidden");}
 function selectKnowledge(question){
- const words=question.toLowerCase().split(/[\s،؛,.!?؟]+/).filter(w=>w.length>2);
- return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\nالتصنيف: "+x.item.category+"\nالمحتوى: "+x.item.content+"\nالمصدر: "+(x.item.source||"غير محدد")).join("\n\n---\n\n").slice(0,18000);
+ const words=question.toLowerCase().split(/[\\s،؛,.!?؟]+/).filter(w=>w.length>2);
+ return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\\nالتصنيف: "+x.item.category+"\\nالمحتوى: "+x.item.content+"\\nالمصدر: "+(x.item.source||"غير محدد")+"\\nحالة التوثيق: "+(x.item.verification||"غير محدد")).join("\\n\\n---\\n\\n").slice(0,18000);
 }
+
 $("kbSaveBtn").addEventListener("click",()=>{
  const title=$("kbTitle").value.trim(),content=$("kbContent").value.trim();
  if(!title||!content){$("kbStatus").textContent="أدخل عنوان المادة ومحتواها أولاً.";return;}
- const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),updatedAt:new Date().toISOString()};
+ const now=new Date().toISOString(),old=editingKnowledgeId?knowledge.find(x=>x.id===editingKnowledgeId):null;const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),verification:$("kbVerification").value,createdAt:old?.createdAt||now,updatedAt:now};
  if(editingKnowledgeId)knowledge=knowledge.map(x=>x.id===editingKnowledgeId?item:x);else knowledge.unshift(item);
  if(persistKnowledge()){resetKnowledgeForm();renderKnowledge();$("kbStatus").textContent="تم حفظ المادة بنجاح على هذا الجهاز.";}
 });
 $("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
 $("kbSearch").addEventListener("input",renderKnowledge);
 $("kbExportBtn").addEventListener("click",()=>{
- const payload={format:"furat-ai-knowledge",version:1,exportedAt:new Date().toISOString(),items:knowledge};
+ const payload={format:"furat-ai-knowledge",version:2,exportedAt:new Date().toISOString(),items:knowledge};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="furat-ai-knowledge-backup-"+new Date().toISOString().slice(0,10)+".json";
@@ -270,7 +275,7 @@ $("kbImportFile").addEventListener("change",async e=>{
    let id=x.id?String(x.id):String(Date.now())+"-"+Math.random().toString(36).slice(2,8);
    if(ids.has(id))id=String(Date.now())+"-"+Math.random().toString(36).slice(2,8);
    ids.add(id);fingerprints.add(fingerprint);
-   knowledge.unshift({id,title:x.title.trim(),category,content:x.content.trim(),source:typeof x.source==="string"?x.source:"",updatedAt:x.updatedAt||new Date().toISOString()});added++;
+   const now=new Date().toISOString();knowledge.unshift({id,title:x.title.trim(),category,content:x.content.trim(),source:typeof x.source==="string"?x.source:"",verification:typeof x.verification==="string"?x.verification:"يحتاج إلى تحقق",createdAt:x.createdAt||now,updatedAt:x.updatedAt||now});added++;
   });
   if(added&&persistKnowledge()){renderKnowledge();$("kbStatus").textContent="استوردنا "+added+" مادة جديدة، مع الحفاظ على المواد الحالية.";}
   else $("kbStatus").textContent="لم تُضف مواد جديدة؛ المواد موجودة مسبقاً.";
