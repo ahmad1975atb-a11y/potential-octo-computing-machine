@@ -119,7 +119,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
    <label for="kbSearch">البحث في المواد المحفوظة</label>
    <input id="kbSearch" placeholder="ابحث بالعنوان أو المحتوى أو التصنيف...">
    <div class="small" id="kbStatus" aria-live="polite"></div>
-   <div class="tools" style="margin-top:10px"><button id="kbExportBtn">تصدير نسخة احتياطية</button><button id="kbImportBtn">استيراد نسخة احتياطية</button><input id="kbImportFile" type="file" accept=".json,application/json" class="hidden"></div>
+   <div class="tools" style="margin-top:10px"><button id="kbExportBtn">تصدير نسخة احتياطية</button><label for="kbImportFile" style="margin:0">اختر ملف النسخة الاحتياطية</label><input id="kbImportFile" type="file" accept=".json,application/json" style="max-width:260px;padding:7px"></div>
    <p class="small">الاستيراد يضيف المواد الجديدة ولا يحذف المواد الموجودة. احتفظ بنسخة احتياطية دورياً.</p>
    <div id="kbList" class="grid" style="margin-top:10px"></div>
   </div>
@@ -254,7 +254,7 @@ $("kbExportBtn").addEventListener("click",()=>{
  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
  $("kbStatus").textContent="تم تصدير "+knowledge.length+" مادة في نسخة احتياطية.";
 });
-$("kbImportBtn").addEventListener("click",()=>$("kbImportFile").click());
+
 $("kbImportFile").addEventListener("change",async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
