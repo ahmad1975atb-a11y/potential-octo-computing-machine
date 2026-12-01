@@ -308,6 +308,7 @@ try{
   }
  }
 }catch(e){memorySections={};}
+if(Object.keys(memorySections).length)activeMemoryCategory=Object.keys(memorySections)[0];
 function compileMemoryText(){
  return Object.entries(memorySections).filter(([,v])=>String(v||"").trim()).map(([k,v])=>"## "+k+"\n"+v).join("\n\n");
 }
