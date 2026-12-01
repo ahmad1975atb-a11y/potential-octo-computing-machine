@@ -116,7 +116,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
  <label for="apiKey">مفتاح Gemini API</label>
  <input id="apiKey" type="password" autocomplete="off" placeholder="ألصق مفتاح API هنا">
  <label for="model">اسم النموذج</label>
- <input id="model" value="gemini-3.5-flash-lite" dir="ltr">
+ <input id="model" value="gemini-3.5-flash" dir="ltr">
  <p class="small">يُحفظ المفتاح في هذا المتصفح فقط ويُرسل مباشرة إلى Google Gemini عند طلب الرد. لا تضع مفتاحك في ملفات المستودع أو تشاركه مع الآخرين. حدود الاستخدام وتوافر النماذج يحددهما حساب Google.</p>
  <div class="row">
   <button id="closeSettings">إغلاق</button>
@@ -160,7 +160,7 @@ async function send(){
  const key=localStorage.getItem(KEY);if(!key){$("status").textContent="افتح الإعدادات وأضف مفتاح Gemini API أولاً.";$("settingsDialog").showModal();return;}
  $("prompt").value="";history.push({role:"user",text});saveHistory();render();
  $("sendBtn").disabled=true;$("status").textContent="الفرات AI يكتب الرد...";
- const model=(localStorage.getItem(MODEL)||"gemini-3.5-flash-lite").trim();
+ const model=(localStorage.getItem(MODEL)||"gemini-3.5-flash").trim();
  const contents=history.slice(-24).map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.text}]}));
  const system="أنت الفرات AI، مساعد عربي مهني ودقيق. أجب بالعربية الواضحة. كن صريحاً ولا تختلق معلومات أو مصادر. في التحليل السياسي افصل الوقائع عن الاستنتاجات والسيناريوهات. إذا لم تعرف معلومة فقل ذلك بوضوح. عند الحديث عن دير الزور احترم الذاكرة المحلية وميّز بين الرواية والمعلومة الموثقة.";
  try{
@@ -176,7 +176,7 @@ async function send(){
 }
 $("sendBtn").addEventListener("click",send);
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
-$("settingsBtn").addEventListener("click",()=>{$("apiKey").value=localStorage.getItem(KEY)||"";$("model").value=localStorage.getItem(MODEL)||"gemini-3.5-flash-lite";$("settingsDialog").showModal();});
+$("settingsBtn").addEventListener("click",()=>{$("apiKey").value=localStorage.getItem(KEY)||"";$("model").value=localStorage.getItem(MODEL)||"gemini-3.5-flash";$("settingsDialog").showModal();});
 $("closeSettings").addEventListener("click",()=>$("settingsDialog").close());
 $("saveSettings").addEventListener("click",()=>{const key=$("apiKey").value.trim(),model=$("model").value.trim();if(!key){$("status").textContent="أدخل مفتاح Gemini API أولاً.";return;}if(!model){$("status").textContent="أدخل اسم النموذج.";return;}localStorage.setItem(KEY,key);localStorage.setItem(MODEL,model);$("settingsDialog").close();$("status").textContent="حُفظت الإعدادات على هذا المتصفح.";});
 $("deleteKey").addEventListener("click",()=>{localStorage.removeItem(KEY);$("apiKey").value="";$("status").textContent="حُذف المفتاح المحفوظ من هذا المتصفح.";});
