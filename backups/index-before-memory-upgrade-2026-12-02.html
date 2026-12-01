@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101d32">
+<meta name="description" content="الفرات AI — مساعد عربي للحوار والبحث والتوثيق، مع نافذة لذاكرة دير الزور وتراثها.">
+<link rel="manifest" href="./manifest.json">
+<title>الفرات AI | ذاكرة الفرات</title>
+<style>
+:root{--bg:#081321;--panel:#111f33;--panel2:#172943;--gold:#d9b66e;--cream:#f4efe4;--muted:#aeb9c8;--line:#2b3c53;--green:#198754;--red:#a84b4b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#172b47 0,#081321 58%);color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#0d1a2bea;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:11px 14px;display:flex;align-items:center;gap:12px}
+.brandmark{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#f2d99d,#a77b32);display:grid;place-items:center;color:#142238;font-size:25px;font-weight:900;flex:none}
+.brand{font-weight:900;color:var(--gold);font-size:20px}.sub{font-size:11px;color:var(--muted)}
+.flag{display:flex;flex-direction:column;gap:0;margin-top:5px;width:62px;height:18px;border:1px solid #ffffff66;overflow:hidden;border-radius:2px}.flag span{min-height:0}.flag-large{width:142px;height:84px;margin:0 auto 9px;border:2px solid #d9b66e;border-radius:7px;box-shadow:0 8px 24px #0008}.flag-large .stars{font-size:clamp(15px,3vw,23px);color:#d62828}.hero-visuals{display:flex;align-items:center;justify-content:center;gap:clamp(22px,7vw,72px);flex-wrap:wrap;margin:20px auto 8px}.hero-symbol{text-align:center;color:#f4efe4;font-size:13px;font-weight:700}.ai-emblem{width:112px;height:112px;display:grid;place-items:center;margin:0 auto 7px;border:1px solid #d9b66e88;border-radius:28px;background:radial-gradient(circle at 50% 40%,#294b70,#101d32 72%);box-shadow:0 0 28px #d9b66e33, inset 0 0 20px #d9b66e18}.ai-emblem svg{width:82px;height:82px;filter:drop-shadow(0 0 8px #d9b66e66)}.hero-visuals .flag-large span{width:100%;flex:1}.hero-visuals .flag-large .w{position:relative}.hero-visuals .flag-large .stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;line-height:1}
+.flag span{height:100%;flex:1}.flag .g{background:#16834b}.flag .w{background:#fff;position:relative}.flag .b{background:#171717}
+.stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;color:#d62828;font-size:9px;line-height:1}
+.actions{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:var(--panel2);color:var(--cream);cursor:pointer}
+button.primary{background:var(--gold);color:#172238;border:0;font-weight:800}
+button:disabled{opacity:.55;cursor:not-allowed}
+main{width:min(980px,100%);margin:auto;padding:16px}
+.hero{border:1px solid #725f3c;background:linear-gradient(120deg,#132641,#101c30);border-radius:20px;padding:23px 18px;margin:8px 0 16px;text-align:center}
+.hero h1{color:var(--gold);margin:0 0 8px;font-size:clamp(25px,6vw,35px)}
+.hero p{margin:0 auto;max-width:680px;color:#d4dbe4;line-height:1.9}
+.credit{margin-top:12px;color:var(--gold);font-weight:700}
+.bridge-line{height:2px;width:min(280px,70%);margin:17px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}
+.tabs button{white-space:nowrap}
+.tabs button.active{border-color:var(--gold);color:var(--gold)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:14px}
+h2{font-size:19px;color:var(--gold);margin:0 0 12px}
+.small{color:var(--muted);font-size:12px;line-height:1.8}
+#chat{display:flex;flex-direction:column;gap:12px;min-height:180px;max-height:52vh;overflow:auto;padding:5px 2px 14px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;padding:12px 14px;border:1px solid var(--line);border-radius:15px;max-width:94%}
+.msg.user{align-self:flex-start;background:#203956}.msg.model{align-self:stretch;background:#17263b;max-width:100%}
+.meta{font-size:11px;color:var(--gold);margin-bottom:4px}
+.composer{display:flex;gap:8px;align-items:flex-end;background:#0b1727;border:1px solid var(--line);padding:8px;border-radius:15px}
+textarea,input,select{font:inherit;color:var(--cream);background:#091523;border:1px solid var(--line);border-radius:10px;padding:11px;width:100%}
+textarea{resize:vertical;min-height:50px;max-height:170px;flex:1;line-height:1.7}
+.tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.status{color:var(--muted);font-size:12px;text-align:center;line-height:1.8;padding:9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.place{border:1px solid var(--line);border-radius:14px;padding:14px;background:#0d1a2a}
+.place h3{margin:0 0 7px;color:var(--gold);font-size:16px}.place p{margin:0;color:#d2d9e2;line-height:1.8;font-size:13px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+dialog{background:var(--panel);color:var(--cream);border:1px solid var(--gold);border-radius:17px;width:min(560px,calc(100% - 24px));padding:19px;max-height:90vh;overflow:auto}
+dialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+@media(min-width:700px){main{padding:22px}.hero{padding:30px}}
+
+/* الهوية البصرية والصور التراثية */
+.hero{background-image:linear-gradient(90deg,rgba(7,18,32,.92),rgba(7,18,32,.64)),url('https://commons.wikimedia.org/wiki/Special:FilePath/Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG?width=1400');background-size:cover;background-position:center 46%;min-height:230px;display:flex;flex-direction:column;justify-content:center;text-shadow:0 2px 8px #000}
+.visual-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0 20px}
+.visual-card{margin:0;overflow:hidden;border:1px solid #6c5a39;border-radius:15px;background:#0b1727;box-shadow:0 8px 22px #0004}
+.visual-card img{display:block;width:100%;height:190px;object-fit:cover;background:#172943}
+.visual-card figcaption{padding:10px 12px;color:var(--cream);font-size:13px;line-height:1.7}
+.visual-card figcaption a{color:var(--gold);text-decoration:none;font-size:11px}
+.visual-heading{color:var(--gold);font-size:18px;margin:18px 0 8px}
+/* تحسين دمج رموز الهوية داخل المشهد */
+.hero-visuals{position:relative;isolation:isolate;perspective:900px}
+.flag-large{
+ position:relative;overflow:hidden;
+ transform:perspective(520px) rotateY(-13deg) rotateX(2deg) skewY(-1deg);
+ transform-origin:center;
+ border:1px solid #e8d19c;
+ border-radius:3px 8px 8px 3px;
+ box-shadow:10px 12px 22px #0009,-2px 0 5px #f4efe433;
+}
+.flag-large::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(103deg,rgba(0,0,0,.32) 0%,transparent 17%,rgba(255,255,255,.28) 31%,rgba(0,0,0,.14) 47%,transparent 63%,rgba(255,255,255,.17) 78%,rgba(0,0,0,.22) 100%);
+ mix-blend-mode:soft-light;
+}
+.flag-large .g{background:linear-gradient(180deg,#21945d,#116b3e)}
+.flag-large .w{background:linear-gradient(180deg,#fff,#e7e7e7)}
+.flag-large .b{background:linear-gradient(180deg,#292929,#080808)}
+.flag-large .stars{z-index:1;text-shadow:0 1px 2px #6008}
+.ai-emblem{
+ position:relative;transform:translateZ(18px) rotateY(5deg);
+ border:1px solid #f0d99c;
+ background:radial-gradient(circle at 34% 25%,#52769a 0,#294b70 30%,#101d32 74%);
+ box-shadow:0 15px 28px #0008,0 0 30px #d9b66e44,inset 0 2px 10px #fff3,inset 0 -12px 22px #0008;
+}
+.ai-emblem::before{
+ content:"";position:absolute;inset:7px;border-radius:22px;
+ border:1px solid #f4dfad55;box-shadow:inset 0 0 16px #d9b66e22;
+ pointer-events:none;
+}
+.ai-emblem svg{position:relative;z-index:1;filter:drop-shadow(0 3px 4px #0009) drop-shadow(0 0 8px #d9b66e88)}
+.hero-symbol{filter:drop-shadow(0 3px 5px #0008)}
+
+
+/* دمج الراية والرمز في مشهد الجسر */
+.hero{position:relative;overflow:hidden;background-image:linear-gradient(90deg,rgba(7,18,32,.78),rgba(7,18,32,.48)),url('https://commons.wikimedia.org/wiki/Special:FilePath/Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG?width=1400');}
+.hero-visuals{width:min(560px,100%);margin:18px auto 4px;gap:clamp(34px,9vw,88px);align-items:flex-end}
+.hero-symbol{position:relative;z-index:1}
+.hero-symbol:first-child{padding-left:12px}
+.hero-symbol:first-child:before{content:"";position:absolute;z-index:-1;left:2px;top:-7px;width:5px;height:104px;border-radius:4px;background:linear-gradient(90deg,#5b4729,#e2c58a 48%,#594326);box-shadow:2px 3px 7px #0009}
+.flag-large{width:clamp(116px,30vw,150px);height:clamp(70px,18vw,88px);border:0;border-radius:2px 7px 7px 2px;clip-path:polygon(0 0,100% 5%,96% 95%,0 100%);transform:perspective(650px) rotateY(-19deg) rotateX(3deg) skewY(-2deg);box-shadow:7px 10px 20px #0009;filter:drop-shadow(0 7px 8px #0008)}
+.flag-large:after{background:linear-gradient(100deg,rgba(0,0,0,.36),rgba(255,255,255,.25) 16%,transparent 29%,rgba(0,0,0,.18) 43%,rgba(255,255,255,.22) 57%,transparent 72%,rgba(0,0,0,.2));mix-blend-mode:soft-light}
+.flag-large .g{background:linear-gradient(180deg,#21945d,#116b3e)}
+.flag-large .w{background:linear-gradient(180deg,#fff,#e4e4e4)}
+.flag-large .b{background:linear-gradient(180deg,#292929,#080808)}
+.ai-emblem{width:clamp(92px,25vw,112px);height:clamp(92px,25vw,112px);border:0;border-radius:50%;background:radial-gradient(circle at 50% 55%,rgba(35,73,109,.72),rgba(8,19,33,.12) 69%,transparent 72%);box-shadow:0 0 28px #d9b66e2b;transform:translateZ(18px)}
+.ai-emblem:before{inset:1px;border-radius:50%;border:1px solid #e8d19c66;box-shadow:0 0 22px #d9b66e33,inset 0 0 18px #d9b66e22}
+.ai-emblem svg{width:88%;height:88%;filter:drop-shadow(0 0 5px #d9b66eaa) drop-shadow(0 5px 7px #000b)}
+.hero-symbol>div:last-child{margin-top:7px;color:#f5e6c1;text-shadow:0 2px 6px #000}
+@media(max-width:420px){.hero{padding:20px 12px}.hero-visuals{gap:26px}.hero-symbol{font-size:12px}}
+
+</style>
+</head>
+<body>
+<header>
+ <div class="brandmark">ف</div>
+ <div>
+  <div class="brand">الفرات AI</div>
+  <div class="sub">مساعد عربي للحوار والبحث والتوثيق</div>
+  <div class="flag" role="img" aria-label="علم الثورة السورية: أخضر وأبيض وأسود وثلاث نجوم حمراء"><span class="g"></span><span class="w"><span class="stars">★ ★ ★</span></span><span class="b"></span></div>
+ </div>
+ <div class="actions">
+  <button id="settingsBtn">الإعدادات</button>
+  <button id="newBtn">محادثة جديدة</button>
+ </div>
+</header>
+<main>
+ <section class="hero">
+  <h1>الفرات AI</h1>
+  <p>مساحة عربية للحوار والتحليل والبحث، ونافذة تحفظ معالم دير الزور وذاكرتها وتراثها.</p>
+  <div class="credit">إعداد وإشراف: الدكتور أحمد طه البطاح</div>
+  <div class="hero-visuals" aria-label="رموز الهوية البصرية للفرات AI">
+   <div class="hero-symbol">
+    <div class="flag flag-large" role="img" aria-label="علم الثورة السورية بألوانه الأخضر والأبيض والأسود وثلاث نجوم حمراء"><span class="g"></span><span class="w"><span class="stars">★ ★ ★</span></span><span class="b"></span></div>
+    <div>علم الثورة السورية</div>
+   </div>
+   <div class="hero-symbol">
+    <div class="ai-emblem" role="img" aria-label="رمز بصري للذكاء الاصطناعي">
+     <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M50 9 82 27v38L50 83 18 65V27L50 9Z" stroke="#D9B66E" stroke-width="2.5"/>
+      <path d="M50 22v13M50 65v13M22 50h13M65 50h13M30 30l10 10M60 60l10 10M70 30 60 40M40 60 30 70" stroke="#E8D19C" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="34" y="34" width="32" height="32" rx="9" stroke="#F4EFE4" stroke-width="2.5"/>
+      <path d="M42 47h16M42 54h10" stroke="#D9B66E" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="17" r="3.5" fill="#D9B66E"/><circle cx="83" cy="50" r="3.5" fill="#D9B66E"/><circle cx="50" cy="83" r="3.5" fill="#D9B66E"/><circle cx="17" cy="50" r="3.5" fill="#D9B66E"/>
+     </svg>
+    </div>
+    <div>الذكاء الاصطناعي</div>
+   </div>
+  </div>
+  <div class="bridge-line"></div>
+ </section>
+ <nav class="tabs" aria-label="أقسام البرنامج">
+  <button class="active" data-tab="assistant">المساعد الذكي</button>
+  <button data-tab="heritage">معالم وآثار دير الزور</button>
+  <button data-tab="knowledge">قاعدة المعرفة</button>
+  <button data-tab="about">عن البرنامج</button>
+ </nav>
+ <section id="assistant" class="panel">
+  <h2>المحادثة مع الفرات AI</h2>
+  <div class="tools" style="align-items:center;margin:0 0 10px">
+   <label for="conversationSelect" style="margin:0;min-width:80px">المحادثات المحفوظة</label>
+   <select id="conversationSelect" aria-label="اختر محادثة محفوظة" style="flex:1;min-width:150px"></select>
+   <button id="renameConversationBtn" type="button">إعادة تسمية</button>
+   <button id="deleteConversationBtn" type="button">حذف المحادثة</button>
+  </div>
+  <div class="small" id="conversationStatus" aria-live="polite">تُحفظ المحادثات على هذا الجهاز والمتصفح.</div>
+  <div id="chat" aria-live="polite"></div>
+  <div class="composer">
+   <textarea id="prompt" rows="2" placeholder="اكتب سؤالك هنا... (Enter للإرسال، وShift+Enter لسطر جديد)"></textarea>
+   <button class="primary" id="sendBtn">إرسال</button>
+  </div>
+  <div class="tools">
+   <button id="voiceBtn">🎙️ بدء التحدث</button>
+   <button id="stopBtn">إيقاف الصوت</button>
+   <button id="clearBtn">مسح سجل المحادثة</button>
+  </div>
+  <div class="status" id="status">أضف مفتاح Gemini API من الإعدادات لتفعيل الردود الذكية. المحادثة الصوتية تعتمد على دعم المتصفح للميكروفون.</div>
+  <div class="panel" style="margin-top:12px;background:#0d1a2a">
+   <h2>ذاكرة الفرات الخاصة</h2>
+   <p class="small">احفظ هنا معلومات أو تفضيلات تريد من المساعد مراعاتها في المحادثات القادمة. تُخزّن على هذا الجهاز والمتصفح فقط، ولا تُرفع إلى المستودع.</p>
+   <label for="memoryInput">ملاحظات الذاكرة</label>
+   <textarea id="memoryInput" rows="4" maxlength="5000" placeholder="مثال: أفضّل الإجابات العربية المباشرة، ومشروعي هو توثيق تاريخ دير الزور..."></textarea>
+   <div class="tools"><button class="primary" id="saveMemoryBtn">حفظ الذاكرة</button><button id="clearMemoryBtn">مسح الذاكرة</button></div>
+   <div class="small" id="memoryStatus" aria-live="polite"></div>
+  </div>
+
+ </section>
+ <section id="knowledge" class="panel hidden">
+  <div class="panel" style="margin-top:12px;background:#0d1a2a">
+   <h2>قاعدة معرفة الفرات</h2>
+   <p class="small">أضف مواد موثقة وصنّفها وابحث فيها. تُحفظ البيانات محلياً في هذا المتصفح، ويستعين المساعد بالمواد الأقرب إلى سؤالك.</p>
+   <label for="kbTitle">عنوان المادة</label>
+   <input id="kbTitle" maxlength="180" placeholder="مثال: تاريخ الجسر المعلّق">
+   <label for="kbCategory">التصنيف</label>
+   <select id="kbCategory"><option value="تاريخ دير الزور">تاريخ دير الزور</option><option value="الآثار والمعالم">الآثار والمعالم</option><option value="الشخصيات">الشخصيات</option><option value="الثورة والشهداء">الثورة والشهداء</option><option value="الوثائق والبحوث">الوثائق والبحوث</option><option value="شهادات وروايات">شهادات وروايات</option><option value="أخرى">أخرى</option></select>
+   <label for="kbContent">المحتوى</label>
+   <textarea id="kbContent" rows="5" maxlength="12000" placeholder="اكتب المادة أو المعلومة هنا..."></textarea>
+   <label for="kbSource">المصدر أو المرجع (اختياري)</label>
+   <input id="kbSource" maxlength="500" placeholder="اسم كتاب، وثيقة، رابط، أو صاحب شهادة">
+   <label for="kbVerification">حالة التوثيق</label>
+   <select id="kbVerification"><option value="موثق بمصدر">موثق بمصدر</option><option value="شهادة شخصية">شهادة شخصية</option><option value="رواية متداولة">رواية متداولة</option><option value="يحتاج إلى تحقق" selected>يحتاج إلى تحقق</option></select>
+   <div class="tools"><button class="primary" id="kbSaveBtn">إضافة إلى قاعدة المعرفة</button><button id="kbCancelBtn" class="hidden">إلغاء التعديل</button></div>
+   <label for="kbSearch">البحث في المواد المحفوظة</label>
+   <input id="kbSearch" placeholder="ابحث بالعنوان أو المحتوى أو التصنيف...">
+   <div class="small" id="kbStatus" aria-live="polite"></div>
+   <div class="tools" style="margin-top:10px"><button id="kbExportBtn">تصدير نسخة احتياطية</button><label for="kbImportFile" style="margin:0">اختر ملف النسخة الاحتياطية</label><input id="kbImportFile" type="file" accept=".json,application/json" style="max-width:260px;padding:7px"></div>
+   <p class="small">الاستيراد يضيف المواد الجديدة ولا يحذف المواد الموجودة. احتفظ بنسخة احتياطية دورياً.</p>
+   <div id="kbList" class="grid" style="margin-top:10px"></div>
+  </div>
+ </section>
+
+ <section id="heritage" class="panel hidden">
+  <h2>من ذاكرة دير الزور</h2>
+  <h3 class="visual-heading">صور من ذاكرة المكان</h3>
+  <div class="visual-gallery" aria-label="معرض صور دير الزور">
+   <figure class="visual-card"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG?width=1000" alt="الجسر المعلّق في دير الزور فوق نهر الفرات" loading="lazy"><figcaption>الجسر المعلّق فوق الفرات — صورة للجسر قبل تدميره.<br><a href="https://commons.wikimedia.org/wiki/File:Bridge_of_Deir_ez-Zor,_over_Euphrates_river,_in_Syria.JPG" target="_blank" rel="noopener">مصدر الصورة وترخيصها: Wikimedia Commons</a></figcaption></figure>
+   <figure class="visual-card"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/PAB_Deir-ez-Zor_Vieux_pont_sur_l%27Euphrate.jpg?width=1000" alt="الجسر المعلّق في دير الزور في ثلاثينيات القرن العشرين" loading="lazy"><figcaption>الجسر المعلّق في ثلاثينيات القرن العشرين — صورة تاريخية.<br><a href="https://commons.wikimedia.org/wiki/File:PAB_Deir-ez-Zor_Vieux_pont_sur_l%27Euphrate.jpg" target="_blank" rel="noopener">مصدر الصورة: Wikimedia Commons</a></figcaption></figure>
+   <figure class="visual-card"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Castle_Rahba.JPG?width=1000" alt="قلعة الرحبة التاريخية قرب الميادين" loading="lazy"><figcaption>قلعة الرحبة قرب الميادين — من معالم الفرات التاريخية.<br><a href="https://commons.wikimedia.org/wiki/Category:Qal%27at_Rahba" target="_blank" rel="noopener">مصدر الصور: Wikimedia Commons</a></figcaption></figure>
+  </div>
+  <p class="small">نافذة أولية للتعريف بالمعالم. يمكن توسيعها لاحقاً بصور موثقة وخرائط ومقالات ومراجع، مع التمييز بين المعلومة التاريخية وما يحتاج إلى توثيق إضافي.</p>
+  <div class="grid">
+   <article class="place"><h3>الجسر المعلّق</h3><p>من أبرز رموز مدينة دير الزور ومعالمها المرتبطة بنهر الفرات. ارتبط في ذاكرة أهل المدينة بالحركة اليومية وصورة المدينة وضفتي النهر.</p></article>
+   <article class="place"><h3>نهر الفرات</h3><p>يشكّل الفرات محوراً جغرافياً وحضارياً أساسياً للمدينة والمنطقة، وعلى ضفافه تشكّلت أنماط الاستقرار والزراعة والتجارة.</p></article>
+   <article class="place"><h3>قلعة الرحبة – الميادين</h3><p>قلعة تاريخية تقع قرب مدينة الميادين على الفرات، وتُعد من المعالم الدفاعية البارزة في المنطقة. يستحق تاريخها وعمارتها ملفاً توثيقياً مستقلاً.</p></article>
+   <article class="place"><h3>المدينة القديمة</h3><p>أحياء وأسواق وبيوت وذاكرة اجتماعية شكّلت ملامح دير الزور عبر أجيال، وتحتاج إلى أرشيف صور وشهادات أهلها.</p></article>
+  </div>
+ </section>
+ <section id="about" class="panel hidden">
+  <h2>عن الفرات AI</h2>
+  <p style="line-height:1.9">الفرات AI مشروع مساعد عربي شخصي للحوار والبحث وصياغة التقارير، مع مساحة مخصصة لذاكرة دير الزور ومعالمها. هذه نسخة أولية قابلة للتطوير.</p>
+  <p class="small">الهوية البصرية تتضمن ألواناً مستوحاة من الفرات والتراث، واسم الدكتور أحمد طه البطاح، ورمزاً مبسطاً لعلم الثورة السورية.</p>
+ </section>
+ <footer>الفرات AI · ذاكرة الفرات · نسخة تطوير أولية</footer>
+</main>
+
+<dialog id="settingsDialog">
+ <h2>إعدادات الفرات AI</h2>
+ <label for="apiKey">مفتاح Gemini API</label>
+ <input id="apiKey" type="password" autocomplete="off" placeholder="ألصق مفتاح API هنا">
+ <label for="model">اسم النموذج</label>
+ <input id="model" value="gemini-3.8-flash" dir="ltr">
+ <p class="small">يُحفظ المفتاح في هذا المتصفح فقط ويُرسل مباشرة إلى Google Gemini عند طلب الرد. لا تضع مفتاحك في ملفات المستودع أو تشاركه مع الآخرين. حدود الاستخدام وتوافر النماذج يحددهما حساب Google.</p>
+ <div class="small" id="connectionTestStatus" role="status" aria-live="polite">يمكنك اختبار المفتاح واسم النموذج قبل بدء المحادثة.</div>
+ <div class="row">
+  <button id="closeSettings">إغلاق</button>
+  <button id="deleteKey">حذف المفتاح</button>
+  <button id="testConnection">اختبار الاتصال</button>
+  <button class="primary" id="saveSettings">حفظ الإعدادات</button>
+ </div>
+</dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KEY="furat_ai_gemini_key_v2", MODEL="furat_ai_model_v2", HISTORY="furat_ai_history_v2", MEMORY="furat_ai_memory_v1";
+let history=[];
+try{history=JSON.parse(localStorage.getItem(HISTORY)||"[]");if(!Array.isArray(history))history=[];}catch(e){history=[];}
+const CONVERSATIONS="furat_ai_conversations_v1", ACTIVE_CONVERSATION="furat_ai_active_conversation_v1";
+let conversations=[],activeConversationId="";
+try{conversations=JSON.parse(localStorage.getItem(CONVERSATIONS)||"[]");if(!Array.isArray(conversations))conversations=[];}catch(e){conversations=[];}
+try{activeConversationId=localStorage.getItem(ACTIVE_CONVERSATION)||"";}catch(e){}
+if(!conversations.length){
+ const id="conv-"+Date.now();
+ conversations=[{id,title:history.find(x=>x.role==="user")?.text?.slice(0,36)||"المحادثة السابقة",updatedAt:new Date().toISOString(),history:history.slice(-50)}];
+ activeConversationId=id;
+}else{
+ let active=conversations.find(x=>x.id===activeConversationId);
+ if(!active){active=conversations[0];activeConversationId=active.id;}
+ history=Array.isArray(active.history)?active.history:[];
+}
+function persistConversations(){
+ try{localStorage.setItem(CONVERSATIONS,JSON.stringify(conversations));localStorage.setItem(ACTIVE_CONVERSATION,activeConversationId);return true;}
+ catch(e){$("status").textContent="تعذر حفظ المحادثات؛ قد تكون مساحة التخزين ممتلئة.";return false;}
+}
+function renderConversationControls(){
+ const select=$("conversationSelect");if(!select)return;
+ select.replaceChildren();
+ conversations.slice().sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).forEach(c=>{
+  const option=document.createElement("option");option.value=c.id;option.textContent=c.title||"محادثة بدون عنوان";select.append(option);
+ });
+ select.value=activeConversationId;
+ $("deleteConversationBtn").disabled=conversations.length===0;
+}
+let recognition=null, voiceMode=false;
+let memoryText=localStorage.getItem(MEMORY)||"";
+
+function saveHistory(){
+ try{
+  localStorage.setItem(HISTORY,JSON.stringify(history.slice(-50)));
+  const active=conversations.find(x=>x.id===activeConversationId);
+  if(active){
+   active.history=history.slice(-50);active.updatedAt=new Date().toISOString();
+   if(active.title==="محادثة جديدة"){
+    const first=history.find(x=>x.role==="user");if(first)active.title=first.text.slice(0,36)+(first.text.length>36?"…":"");
+   }
+   persistConversations();renderConversationControls();
+  }
+ }catch(e){$("status").textContent="تعذر حفظ سجل المحادثة في المتصفح.";}
+}
+function render(){
+ $("chat").replaceChildren();
+ if(!history.length){
+  const welcome=document.createElement("div");welcome.className="msg model";
+  welcome.textContent="مرحباً بك. أنا الفرات AI. اكتب سؤالك لنبدأ الحوار، ويمكنك استخدام زر التحدث إذا كان متصفحك يدعم الميكروفون.";
+  $("chat").append(welcome);
+ }
+ history.forEach(item=>{
+  const box=document.createElement("div");box.className="msg "+(item.role==="user"?"user":"model");
+  const meta=document.createElement("div");meta.className="meta";meta.textContent=item.role==="user"?"أنت":"الفرات AI";
+  const body=document.createElement("div");body.textContent=item.text;
+  box.append(meta,body);$("chat").append(box);
+ });
+ $("chat").scrollTop=$("chat").scrollHeight;
+}
+function speak(text){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="ar-SA";u.rate=1;
+ const v=speechSynthesis.getVoices().find(x=>(x.lang||"").toLowerCase().startsWith("ar"));if(v)u.voice=v;
+ speechSynthesis.speak(u);
+}
+function stopVoice(){if(recognition){try{recognition.stop();}catch(e){}}if("speechSynthesis"in window)speechSynthesis.cancel();voiceMode=false;$("voiceBtn").textContent="🎙️ بدء التحدث";}
+async function send(){
+ const text=$("prompt").value.trim();if(!text)return;
+ const key=localStorage.getItem(KEY);if(!key){$("status").textContent="افتح الإعدادات وأضف مفتاح Gemini API أولاً.";$("settingsDialog").showModal();return;}
+ $("prompt").value="";history.push({role:"user",text});saveHistory();render();
+ $("sendBtn").disabled=true;$("status").textContent="الفرات AI يكتب الرد...";
+ const model=(localStorage.getItem(MODEL)||"gemini-3.8-flash").trim();
+ const contents=history.slice(-24).map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.text}]}));
+ const relevantKnowledge=selectKnowledge(text);
+ const system="أنت الفرات AI، مساعد عربي مهني ودقيق. أجب بالعربية الواضحة. كن صريحاً ولا تختلق معلومات أو مصادر. في التحليل السياسي افصل الوقائع عن الاستنتاجات والسيناريوهات. إذا لم تعرف معلومة فقل ذلك بوضوح. عند الحديث عن دير الزور احترم الذاكرة المحلية وميّز بين الرواية والمعلومة الموثقة."+(memoryText.trim()?"\n\nملاحظات محفوظة في ذاكرة المستخدم (اعتبرها سياقاً مساعداً لا حقائق مؤكدة تلقائياً):\n"+memoryText:"")+(relevantKnowledge?"\n\nمواد ذات صلة من قاعدة معرفة المستخدم (اذكر أنها مواد محفوظة لديه، ولا تعتبرها موثقة تلقائياً):\n"+relevantKnowledge:"");
+ try{
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.65,maxOutputTokens:4096}})});
+  let data={};try{data=await response.json();}catch(e){}
+  if(!response.ok){const detail=data?.error?.message||"";if(response.status===429)throw new Error("تم بلوغ حد الاستخدام أو الحصة المتاحة. راجع حدود Google AI Studio أو حاول لاحقاً. "+detail);if(response.status===404)throw new Error("اسم النموذج غير متاح لهذا المفتاح. افتح الإعدادات وتحقق من اسم النموذج. "+detail);if(response.status===400)throw new Error("الطلب غير مقبول. تحقق من اسم النموذج أو إعداداته. "+detail);if(response.status===401||response.status===403)throw new Error("المفتاح غير صالح أو لا يملك الصلاحية المطلوبة. "+detail);throw new Error("تعذر الاتصال بالخدمة (رمز "+response.status+"). "+detail);}
+  const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
+  if(!answer)throw new Error("لم يصل نص في الرد. حاول مرة أخرى.");
+  history.push({role:"assistant",text:answer});saveHistory();render();$("status").textContent="وصل الرد بنجاح.";
+  if(voiceMode)speak(answer);
+ }catch(e){history.push({role:"assistant",text:"تعذر الحصول على الرد.\n"+e.message});saveHistory();render();$("status").textContent="تعذر إكمال الطلب. راجع المفتاح والنموذج والاتصال.";}
+ finally{$("sendBtn").disabled=false;$("prompt").focus();}
+}
+$("memoryInput").value=memoryText;
+$("saveMemoryBtn").addEventListener("click",()=>{memoryText=$("memoryInput").value.trim();try{localStorage.setItem(MEMORY,memoryText);$("memoryStatus").textContent="حُفظت الذاكرة على هذا الجهاز. سيُستخدم محتواها كسياق في الطلبات القادمة.";}catch(e){$("memoryStatus").textContent="تعذر الحفظ؛ قد تكون مساحة التخزين ممتلئة."}});
+$("clearMemoryBtn").addEventListener("click",()=>{if(confirm("هل تريد مسح الذاكرة المحفوظة على هذا الجهاز؟")){memoryText="";localStorage.removeItem(MEMORY);$("memoryInput").value="";$("memoryStatus").textContent="تم مسح الذاكرة المحلية."}});
+const KB="furat_ai_knowledge_v1";
+let knowledge=[],editingKnowledgeId=null;
+try{knowledge=JSON.parse(localStorage.getItem(KB)||"[]");if(!Array.isArray(knowledge))knowledge=[];}catch(e){knowledge=[];}
+function persistKnowledge(){try{localStorage.setItem(KB,JSON.stringify(knowledge));return true;}catch(e){$("kbStatus").textContent="تعذر الحفظ؛ ربما امتلأت مساحة التخزين.";return false;}}
+function renderKnowledge(){
+ const q=$("kbSearch").value.trim().toLowerCase(),list=$("kbList");list.replaceChildren();
+ const found=knowledge.filter(x=>[x.title,x.category,x.content,x.source,x.verification].join(" ").toLowerCase().includes(q));
+ $("kbStatus").textContent="عدد المواد المحفوظة: "+knowledge.length+" · نتائج البحث: "+found.length;
+ if(!found.length){const p=document.createElement("p");p.className="small";p.textContent="لا توجد مواد مطابقة. أضف مادة جديدة أو غيّر كلمات البحث.";list.append(p);return;}
+ found.forEach(item=>{
+  const card=document.createElement("article");card.className="place";
+  const h=document.createElement("h3");h.textContent=item.title;
+  const cat=document.createElement("div");cat.className="small";cat.textContent=item.category;
+  const body=document.createElement("p");body.textContent=item.content;
+  const source=document.createElement("div");source.className="small";source.textContent=item.source?"المصدر: "+item.source:"المصدر: غير محدد";
+  const verification=document.createElement("div");verification.className="small";verification.textContent="حالة التوثيق: "+(item.verification||"غير محدد");
+  const date=document.createElement("div");date.className="small";date.textContent="آخر تحديث: "+(item.updatedAt?new Date(item.updatedAt).toLocaleDateString("ar-EG"):"غير محدد");
+  const actions=document.createElement("div");actions.className="tools";
+  const edit=document.createElement("button");edit.textContent="تعديل";edit.addEventListener("click",()=>{editingKnowledgeId=item.id;$("kbTitle").value=item.title;$("kbCategory").value=item.category;$("kbContent").value=item.content;$("kbSource").value=item.source||"";$("kbVerification").value=item.verification||"يحتاج إلى تحقق";$("kbSaveBtn").textContent="حفظ التعديلات";$("kbCancelBtn").classList.remove("hidden");$("kbTitle").focus();});
+  const del=document.createElement("button");del.textContent="حذف";del.addEventListener("click",()=>{if(confirm("هل تريد حذف هذه المادة من قاعدة المعرفة؟")){knowledge=knowledge.filter(x=>x.id!==item.id);if(persistKnowledge())renderKnowledge();}});
+  actions.append(edit,del);card.append(h,cat,body,source,verification,date,actions);list.append(card);
+ });
+}
+function resetKnowledgeForm(){editingKnowledgeId=null;$("kbTitle").value="";$("kbContent").value="";$("kbSource").value="";$("kbVerification").value="يحتاج إلى تحقق";$("kbSaveBtn").textContent="إضافة إلى قاعدة المعرفة";$("kbCancelBtn").classList.add("hidden");}
+function selectKnowledge(question){
+ const words=question.toLowerCase().split(/[\s،؛,.!?؟]+/).filter(w=>w.length>2);
+ return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\nالتصنيف: "+x.item.category+"\nالمحتوى: "+x.item.content+"\nالمصدر: "+(x.item.source||"غير محدد")+"\nحالة التوثيق: "+(x.item.verification||"غير محدد")).join("\n\n---\n\n").slice(0,18000);
+}
+
+$("kbSaveBtn").addEventListener("click",()=>{
+ const title=$("kbTitle").value.trim(),content=$("kbContent").value.trim();
+ if(!title||!content){$("kbStatus").textContent="أدخل عنوان المادة ومحتواها أولاً.";return;}
+ const now=new Date().toISOString(),old=editingKnowledgeId?knowledge.find(x=>x.id===editingKnowledgeId):null;const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),verification:$("kbVerification").value,createdAt:old?.createdAt||now,updatedAt:now};
+ if(editingKnowledgeId)knowledge=knowledge.map(x=>x.id===editingKnowledgeId?item:x);else knowledge.unshift(item);
+ if(persistKnowledge()){resetKnowledgeForm();renderKnowledge();$("kbStatus").textContent="تم حفظ المادة بنجاح على هذا الجهاز.";}
+});
+$("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
+$("kbSearch").addEventListener("input",renderKnowledge);
+$("kbExportBtn").addEventListener("click",()=>{
+ const payload={format:"furat-ai-knowledge",version:2,exportedAt:new Date().toISOString(),items:knowledge};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="furat-ai-knowledge-backup-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("kbStatus").textContent="تم تصدير "+knowledge.length+" مادة في نسخة احتياطية.";
+});
+
+$("kbImportFile").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text()),items=Array.isArray(parsed)?parsed:parsed.items;
+  if(!Array.isArray(items))throw new Error("تنسيق الملف غير صحيح.");
+  const valid=items.filter(x=>x&&typeof x.title==="string"&&x.title.trim()&&typeof x.content==="string"&&x.content.trim());
+  if(!valid.length)throw new Error("لا توجد مواد صالحة في الملف.");
+  const fingerprints=new Set(knowledge.map(x=>[x.title,x.category,x.content].join("|")));
+  const ids=new Set(knowledge.map(x=>String(x.id)));let added=0;
+  valid.forEach(x=>{
+   const category=String(x.category||"أخرى"),fingerprint=[x.title.trim(),category,x.content.trim()].join("|");
+   if(fingerprints.has(fingerprint))return;
+   let id=x.id?String(x.id):String(Date.now())+"-"+Math.random().toString(36).slice(2,8);
+   if(ids.has(id))id=String(Date.now())+"-"+Math.random().toString(36).slice(2,8);
+   ids.add(id);fingerprints.add(fingerprint);
+   const now=new Date().toISOString();knowledge.unshift({id,title:x.title.trim(),category,content:x.content.trim(),source:typeof x.source==="string"?x.source:"",verification:typeof x.verification==="string"?x.verification:"يحتاج إلى تحقق",createdAt:x.createdAt||now,updatedAt:x.updatedAt||now});added++;
+  });
+  if(added&&persistKnowledge()){renderKnowledge();$("kbStatus").textContent="استوردنا "+added+" مادة جديدة، مع الحفاظ على المواد الحالية.";}
+  else $("kbStatus").textContent="لم تُضف مواد جديدة؛ المواد موجودة مسبقاً.";
+ }catch(err){$("kbStatus").textContent="تعذر الاستيراد: "+err.message;}
+ finally{e.target.value="";}
+});
+renderKnowledge();
+$("sendBtn").addEventListener("click",send);
+$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
+$("settingsBtn").addEventListener("click",()=>{$("apiKey").value=localStorage.getItem(KEY)||"";$("model").value=localStorage.getItem(MODEL)||"gemini-3.8-flash";$("settingsDialog").showModal();});
+$("closeSettings").addEventListener("click",()=>$("settingsDialog").close());
+$("testConnection").addEventListener("click",async()=>{
+ const key=$("apiKey").value.trim(),model=$("model").value.trim(),out=$("connectionTestStatus");
+ if(!key||!model){out.textContent="أدخل مفتاح API واسم النموذج أولاً.";return;}
+ const btn=$("testConnection");btn.disabled=true;out.textContent="جارٍ اختبار الاتصال مع Google Gemini...";
+ try{
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:"أجب بكلمة واحدة: جاهز"}]}],generationConfig:{temperature:0,maxOutputTokens:16}})});
+  let data={};try{data=await response.json();}catch(e){}
+  if(!response.ok){const detail=data?.error?.message||"";
+   if(response.status===400||response.status===404)throw new Error("اسم النموذج أو صيغة الطلب غير مقبولة. "+detail);
+   if(response.status===401||response.status===403)throw new Error("المفتاح غير صالح أو لا يملك صلاحية الوصول. "+detail);
+   if(response.status===429)throw new Error("تم بلوغ حد الاستخدام أو الحصة. "+detail);
+   throw new Error("تعذر الاتصال (رمز "+response.status+"). "+detail);
+  }
+  const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
+  if(!answer)throw new Error("وصل رد من الخدمة لكن دون نص؛ تحقق من إعدادات النموذج.");
+  out.textContent="نجح الاختبار. النموذج متصل ويستجيب: "+answer;
+ }catch(e){out.textContent="فشل الاختبار: "+e.message;}
+ finally{btn.disabled=false;}
+});
+$("saveSettings").addEventListener("click",()=>{const key=$("apiKey").value.trim(),model=$("model").value.trim();if(!key){$("status").textContent="أدخل مفتاح Gemini API أولاً.";return;}if(!model){$("status").textContent="أدخل اسم النموذج.";return;}localStorage.setItem(KEY,key);localStorage.setItem(MODEL,model);$("settingsDialog").close();$("status").textContent="حُفظت الإعدادات على هذا المتصفح.";});
+$("deleteKey").addEventListener("click",()=>{localStorage.removeItem(KEY);$("apiKey").value="";$("status").textContent="حُذف المفتاح المحفوظ من هذا المتصفح.";});
+function createConversation(){
+ const id="conv-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+ conversations.push({id,title:"محادثة جديدة",updatedAt:new Date().toISOString(),history:[]});
+ activeConversationId=id;history=[];persistConversations();saveHistory();renderConversationControls();render();
+ $("conversationStatus").textContent="بدأت محادثة جديدة. ستُحفظ تلقائياً على هذا الجهاز.";
+}
+$("newBtn").addEventListener("click",createConversation);
+$("conversationSelect").addEventListener("change",()=>{
+ const selected=conversations.find(x=>x.id===$("conversationSelect").value);if(!selected)return;
+ const current=conversations.find(x=>x.id===activeConversationId);if(current)current.history=history.slice(-50);
+ activeConversationId=selected.id;history=Array.isArray(selected.history)?selected.history.slice(-50):[];
+ persistConversations();localStorage.setItem(HISTORY,JSON.stringify(history));renderConversationControls();render();
+ $("conversationStatus").textContent="تعرض الآن: "+(selected.title||"محادثة بدون عنوان");
+});
+$("renameConversationBtn").addEventListener("click",()=>{
+ const active=conversations.find(x=>x.id===activeConversationId);if(!active)return;
+ const name=prompt("اكتب اسماً واضحاً للمحادثة:",active.title||"محادثة جديدة");
+ if(name===null)return;const clean=name.trim();if(!clean){$("conversationStatus").textContent="لم يتغير الاسم؛ أدخل اسماً غير فارغ.";return;}
+ active.title=clean.slice(0,80);active.updatedAt=new Date().toISOString();persistConversations();renderConversationControls();
+ $("conversationStatus").textContent="تم تحديث اسم المحادثة.";
+});
+$("deleteConversationBtn").addEventListener("click",()=>{
+ const active=conversations.find(x=>x.id===activeConversationId);if(!active)return;
+ if(!confirm("هل تريد حذف هذه المحادثة نهائياً من هذا الجهاز؟"))return;
+ conversations=conversations.filter(x=>x.id!==activeConversationId);
+ if(!conversations.length){createConversation();$("conversationStatus").textContent="حُذفت المحادثة السابقة وأنشأنا مساحة محادثة جديدة.";return;}
+ const next=conversations.slice().sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""))[0];
+ activeConversationId=next.id;history=Array.isArray(next.history)?next.history.slice(-50):[];
+ persistConversations();localStorage.setItem(HISTORY,JSON.stringify(history));renderConversationControls();render();
+ $("conversationStatus").textContent="حُذفت المحادثة، وانتقلت إلى محادثة أخرى.";
+});
+$("clearBtn").addEventListener("click",()=>{if(confirm("مسح سجل هذه المحادثة فقط؟")){history=[];saveHistory();render();$("status").textContent="تم مسح سجل المحادثة الحالية.";}});
+$("voiceBtn").addEventListener("click",()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$("status").textContent="التعرف على الكلام غير مدعوم في هذا المتصفح. استخدم Chrome المحدّث أو اكتب رسالتك.";return;}
+ if(!localStorage.getItem(KEY)){$("status").textContent="أضف مفتاح Gemini API من الإعدادات أولاً.";$("settingsDialog").showModal();return;}
+ if(!recognition){recognition=new SR();recognition.lang="ar-SA";recognition.continuous=false;recognition.interimResults=false;
+  recognition.onstart=()=>{$("voiceBtn").textContent="🎙️ أستمع إليك...";$("status").textContent="تحدث الآن باللغة العربية.";};
+  recognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript?.trim();if(spoken){$("prompt").value=spoken;send();}};
+  recognition.onerror=e=>{$("status").textContent=e.error==="not-allowed"?"اسمح للمتصفح باستخدام الميكروفون من إعدادات الموقع.":"تعذر التعرف على الصوت: "+e.error;};
+  recognition.onend=()=>{$("voiceBtn").textContent=voiceMode?"🎙️ تحدث مجدداً":"🎙️ بدء التحدث";};
+ }
+ voiceMode=true;try{recognition.start();}catch(e){$("status").textContent="انتظر لحظة ثم حاول تشغيل الميكروفون مجدداً.";}
+});
+$("stopBtn").addEventListener("click",stopVoice);
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
+ ["assistant","heritage","about","knowledge"].forEach(id=>$(id).classList.toggle("hidden",id!==btn.dataset.tab));
+}));
+persistConversations();
+renderConversationControls();
+render();
+if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
+</body>
+</html>
