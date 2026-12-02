@@ -112,9 +112,46 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 .hero-symbol>div:last-child{margin-top:7px;color:#f5e6c1;text-shadow:0 2px 6px #000}
 @media(max-width:420px){.hero{padding:20px 12px}.hero-visuals{gap:26px}.hero-symbol{font-size:12px}}
 
+
+/* بوابة الحسابات: لا يظهر محتوى التطبيق قبل تسجيل الدخول */
+body:not(.authenticated) header,body:not(.authenticated) main{display:none!important}
+#authGate{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#172b47 0,#081321 65%)}
+#authGate .auth-card{width:min(480px,100%);background:#111f33;border:1px solid #6c5a39;border-radius:20px;padding:22px;box-shadow:0 18px 45px #0007}
+#authGate h1{color:var(--gold);margin:0 0 8px}
+#authGate .auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#authGate .auth-actions button{flex:1}
+#authGate .auth-status{font-size:13px;color:var(--muted);line-height:1.8;margin-top:12px;overflow-wrap:anywhere}
+#accountBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#0d1a2a;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+#accountBar button{padding:6px 9px}
+.admin-only{display:none!important}
+body.is-admin .admin-only{display:initial!important}
+body.is-admin .admin-only.tools{display:flex!important}
+.readonly-note{padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12px;line-height:1.8;margin:8px 0}
 </style>
 </head>
 <body>
+<div id="authGate">
+ <div class="auth-card">
+  <div class="brandmark" style="margin-bottom:14px">ف</div>
+  <h1>الفرات AI</h1>
+  <p>مساحة خاصة. سجّل الدخول لاستخدام المساعد وحفظ محادثاتك وذاكرتك بشكل مستقل.</p>
+  <label for="authEmail">البريد الإلكتروني</label>
+  <input id="authEmail" type="email" autocomplete="email" dir="ltr" placeholder="name@example.com">
+  <label for="authPassword">كلمة المرور</label>
+  <input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="ثمانية أحرف على الأقل">
+  <div class="auth-actions">
+   <button class="primary" id="authSignIn">تسجيل الدخول</button>
+   <button id="authSignUp">إنشاء حساب جديد</button>
+  </div>
+  <div class="auth-status" id="authStatus" role="status" aria-live="polite">كل مستخدم يرى بياناته الخاصة. إدارة قاعدة المعرفة محصورة بحساب المدير الذي تعيّنه أنت.</div>
+ </div>
+</div>
+<div id="accountBar" class="hidden">
+ <span id="accountLabel">الحساب متصل</span>
+ <span id="accountRole"></span>
+ <button id="copyUserId">نسخ معرّف حسابي</button>
+ <button id="signOutBtn">تسجيل الخروج</button>
+</div>
 <header>
  <div class="brandmark">ف</div>
  <div>
@@ -258,8 +295,111 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
   <button class="primary" id="saveSettings">حفظ الإعدادات</button>
  </div>
 </dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
+const SUPABASE_URL = "https://erpzjdpjxgtlsfcpndcw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_B-ifCBBiuFHSW8jvWKaqQQ_-d1JPiYy";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+let isFuratAdmin = false;
+let cloudReady = false;
+let cloudSaveTimer = null;
+function setAuthStatus(message){const el=document.getElementById("authStatus");if(el)el.textContent=message;}
+function setAppAccess(user,admin){
+ currentUser=user;isFuratAdmin=!!admin;
+ document.body.classList.toggle("authenticated",!!user);
+ document.body.classList.toggle("is-admin",!!user&&!!admin);
+ const bar=document.getElementById("accountBar");
+ if(bar)bar.classList.toggle("hidden",!user);
+ if(user){
+  document.getElementById("accountLabel").textContent="الحساب: "+(user.email||"مستخدم مسجل");
+  document.getElementById("accountRole").textContent=admin?"· مدير البرنامج":"· استخدام شخصي";
+  document.getElementById("copyUserId").classList.toggle("hidden",admin);
+ }
+}
+function queuePrivateCloudSave(){
+ if(!cloudReady||!currentUser)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(savePrivateWorkspace,700);
+}
+async function savePrivateWorkspace(){
+ if(!cloudReady||!currentUser)return;
+ const payload={
+  memorySections,
+  conversations,
+  activeConversationId,
+  history:history.slice(-50)
+ };
+ const {error}=await sb.from("private_workspaces").upsert({user_id:currentUser.id,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ if(error) $("status").textContent="تعذر مزامنة بياناتك الخاصة: "+error.message;
+}
+async function loadPrivateWorkspace(){
+ const {data,error}=await sb.from("private_workspaces").select("payload").eq("user_id",currentUser.id).maybeSingle();
+ if(error)throw error;
+ if(data&&data.payload){
+  const p=data.payload;
+  memorySections=p.memorySections&&typeof p.memorySections==="object"?p.memorySections:{};
+  conversations=Array.isArray(p.conversations)?p.conversations:[];
+  activeConversationId=String(p.activeConversationId||"");
+  history=Array.isArray(p.history)?p.history:[];
+  if(!conversations.length){
+   const id="conv-"+Date.now();
+   conversations=[{id,title:"محادثة جديدة",updatedAt:new Date().toISOString(),history:history.slice(-50)}];
+   activeConversationId=id;
+  }
+ }else{
+  /* حساب جديد: لا نرث بيانات الجهاز السابق حتى لا تختلط خصوصية المستخدمين */
+  memorySections={};conversations=[];history=[];activeConversationId="";
+  localStorage.removeItem("furat_ai_memory_v1");
+  localStorage.removeItem("furat_ai_history_v2");
+  localStorage.removeItem("furat_ai_conversations_v1");
+  localStorage.removeItem("furat_ai_active_conversation_v1");
+ }
+ localStorage.setItem("furat_ai_memory_v1",JSON.stringify({format:"furat-ai-memory",version:2,sections:memorySections}));
+ localStorage.setItem("furat_ai_history_v2",JSON.stringify(history));
+ localStorage.setItem("furat_ai_conversations_v1",JSON.stringify(conversations));
+ if(activeConversationId)localStorage.setItem("furat_ai_active_conversation_v1",activeConversationId);
+ refreshMemorySections();renderConversationControls();render();
+ cloudReady=true;
+ if(!data)await savePrivateWorkspace();
+}
+async function loadSharedKnowledge(){
+ const {data,error}=await sb.from("knowledge_items").select("*").order("updated_at",{ascending:false});
+ if(error)throw error;
+ knowledge=(data||[]).map(x=>({id:x.id,title:x.title,category:x.category,content:x.content,source:x.source||"",verification:x.verification||"يحتاج إلى تحقق",createdAt:x.created_at,updatedAt:x.updated_at}));
+ localStorage.setItem("furat_ai_knowledge_v1",JSON.stringify(knowledge));
+ renderKnowledge();
+ const form=document.querySelector("#knowledge .panel");
+ if(form){
+  form.querySelectorAll("input,textarea,select,button").forEach(el=>{
+   if(["kbSearch","kbExportBtn"].includes(el.id))return;
+   if(el.id==="kbImportFile"||el.id==="kbSaveBtn"||el.id==="kbCancelBtn")el.disabled=!isFuratAdmin;
+   else if(["kbTitle","kbCategory","kbContent","kbSource","kbVerification"].includes(el.id))el.disabled=!isFuratAdmin;
+  });
+  let note=document.getElementById("knowledgePermissionNote");
+  if(!note){note=document.createElement("div");note.id="knowledgePermissionNote";note.className="readonly-note";form.insertBefore(note,form.firstChild.nextSibling);}
+  note.textContent=isFuratAdmin?"صلاحية المدير مفعّلة: يمكنك إضافة المواد وتعديلها وحذفها.":"وضع الاستخدام الشخصي: يمكنك البحث وقراءة المواد، ولا تملك صلاحية تعديل قاعدة المعرفة.";
+ }
+}
+async function startAuthenticatedSession(user){
+ setAuthStatus("جارٍ تحميل بيانات حسابك...");
+ try{
+  const {data:adminRow,error:adminError}=await sb.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(adminError)throw adminError;
+  setAppAccess(user,!!adminRow);
+  await loadPrivateWorkspace();
+  await loadSharedKnowledge();
+  $("status").textContent=isFuratAdmin?"مرحباً بك. صلاحيات إدارة البرنامج مفعّلة.":"أهلاً بك. مساحة استخدامك الشخصية جاهزة.";
+  if(!isFuratAdmin){
+   setAuthStatus("حسابك يعمل بوضع الاستخدام الشخصي. معرّف الحساب: "+user.id+" — أرسله للمدير فقط إذا كان هذا حسابك.");
+  }
+ }catch(e){
+  setAppAccess(null,false);
+  setAuthStatus("تعذر تهيئة الحساب: "+e.message+" · تأكد من تنفيذ ملف supabase-setup.sql في لوحة Supabase.");
+ }
+}
+
 const $=id=>document.getElementById(id);
 const KEY="furat_ai_gemini_key_v2", MODEL="furat_ai_model_v2", HISTORY="furat_ai_history_v2", MEMORY="furat_ai_memory_v1";
 let history=[];
@@ -315,7 +455,7 @@ function compileMemoryText(){
 function persistMemorySections(){
  try{
   localStorage.setItem(MEMORY,JSON.stringify({format:"furat-ai-memory",version:2,updatedAt:new Date().toISOString(),sections:memorySections}));
-  memoryText=compileMemoryText();return true;
+  memoryText=compileMemoryText();queuePrivateCloudSave();return true;
  }catch(e){$("memoryStatus").textContent="تعذر حفظ الذاكرة؛ قد تكون مساحة التخزين ممتلئة.";return false;}
 }
 function refreshMemorySections(){
@@ -357,7 +497,7 @@ function saveHistory(){
    if(active.title==="محادثة جديدة"){
     const first=history.find(x=>x.role==="user");if(first)active.title=first.text.slice(0,36)+(first.text.length>36?"…":"");
    }
-   persistConversations();renderConversationControls();
+   persistConversations();renderConversationControls();queuePrivateCloudSave();
   }
  }catch(e){$("status").textContent="تعذر حفظ سجل المحادثة في المتصفح.";}
 }
@@ -451,7 +591,22 @@ $("memoryImportFile").addEventListener("change",async e=>{
 const KB="furat_ai_knowledge_v1";
 let knowledge=[],editingKnowledgeId=null;
 try{knowledge=JSON.parse(localStorage.getItem(KB)||"[]");if(!Array.isArray(knowledge))knowledge=[];}catch(e){knowledge=[];}
-function persistKnowledge(){try{localStorage.setItem(KB,JSON.stringify(knowledge));return true;}catch(e){$("kbStatus").textContent="تعذر الحفظ؛ ربما امتلأت مساحة التخزين.";return false;}}
+function persistKnowledge(){
+ if(!isFuratAdmin){$("kbStatus").textContent="هذه الصلاحية متاحة لمدير البرنامج فقط.";return false;}
+ try{localStorage.setItem(KB,JSON.stringify(knowledge));}
+ catch(e){$("kbStatus").textContent="تعذر الحفظ المحلي.";return false;}
+ (async()=>{
+  const {error:delError}=await sb.from("knowledge_items").delete().neq("id","__never_match__");
+  if(delError){$("kbStatus").textContent="رفض الخادم التعديل: "+delError.message;return;}
+  if(knowledge.length){
+   const rows=knowledge.map(x=>({id:String(x.id),title:x.title,category:x.category,content:x.content,source:x.source||"",verification:x.verification||"يحتاج إلى تحقق",created_at:x.createdAt||new Date().toISOString(),updated_at:x.updatedAt||new Date().toISOString()}));
+   const {error}=await sb.from("knowledge_items").insert(rows);
+   if(error){$("kbStatus").textContent="تعذر حفظ قاعدة المعرفة على الخادم: "+error.message;return;}
+  }
+  $("kbStatus").textContent="تم حفظ قاعدة المعرفة المشتركة على الخادم.";
+ })();
+ return true;
+}
 function renderKnowledge(){
  const q=$("kbSearch").value.trim().toLowerCase(),list=$("kbList");list.replaceChildren();
  const found=knowledge.filter(x=>[x.title,x.category,x.content,x.source,x.verification].join(" ").toLowerCase().includes(q));
@@ -478,6 +633,7 @@ function selectKnowledge(question){
 }
 
 $("kbSaveBtn").addEventListener("click",()=>{
+ if(!isFuratAdmin){$("kbStatus").textContent="الإضافة والتعديل للمدير فقط.";return;}
  const title=$("kbTitle").value.trim(),content=$("kbContent").value.trim();
  if(!title||!content){$("kbStatus").textContent="أدخل عنوان المادة ومحتواها أولاً.";return;}
  const now=new Date().toISOString(),old=editingKnowledgeId?knowledge.find(x=>x.id===editingKnowledgeId):null;const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),verification:$("kbVerification").value,createdAt:old?.createdAt||now,updatedAt:now};
@@ -496,6 +652,7 @@ $("kbExportBtn").addEventListener("click",()=>{
 });
 
 $("kbImportFile").addEventListener("change",async e=>{
+ if(!isFuratAdmin){$("kbStatus").textContent="استيراد المواد للمدير فقط.";e.target.value="";return;}
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
   const parsed=JSON.parse(await file.text()),items=Array.isArray(parsed)?parsed:parsed.items;
@@ -595,6 +752,46 @@ document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click
 persistConversations();
 renderConversationControls();
 render();
+$("authSignIn").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!email||!password){setAuthStatus("أدخل البريد الإلكتروني وكلمة المرور.");return;}
+ $("authSignIn").disabled=true;$("authSignUp").disabled=true;setAuthStatus("جارٍ تسجيل الدخول...");
+ try{
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  await startAuthenticatedSession(data.user);
+ }catch(e){setAuthStatus("تعذر تسجيل الدخول: "+e.message);}
+ finally{$("authSignIn").disabled=false;$("authSignUp").disabled=false;}
+});
+$("authSignUp").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!email||password.length<8){setAuthStatus("أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل.");return;}
+ $("authSignIn").disabled=true;$("authSignUp").disabled=true;setAuthStatus("جارٍ إنشاء الحساب...");
+ try{
+  const {data,error}=await sb.auth.signUp({email,password});
+  if(error)throw error;
+  if(data.session)await startAuthenticatedSession(data.user);
+  else setAuthStatus("أُرسل رابط تأكيد إلى بريدك الإلكتروني. افتحه ثم ارجع إلى هنا وسجّل الدخول.");
+ }catch(e){setAuthStatus("تعذر إنشاء الحساب: "+e.message);}
+ finally{$("authSignIn").disabled=false;$("authSignUp").disabled=false;}
+});
+$("signOutBtn").addEventListener("click",async()=>{
+ cloudReady=false;setAppAccess(null,false);
+ const {error}=await sb.auth.signOut();
+ setAuthStatus(error?"تعذر تسجيل الخروج: "+error.message:"تم تسجيل الخروج. بيانات حسابك محفوظة في حسابك السحابي.");
+});
+$("copyUserId").addEventListener("click",async()=>{
+ if(!currentUser)return;
+ try{await navigator.clipboard.writeText(currentUser.id);setAuthStatus("تم نسخ معرّف حسابك. أرسله لنفسك أو استخدمه في خطوة تعيين المدير.");}
+ catch(e){setAuthStatus("معرّف حسابك: "+currentUser.id);}
+});
+(async()=>{
+ const {data:{session}}=await sb.auth.getSession();
+ if(session?.user)await startAuthenticatedSession(session.user);
+})();
+sb.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){cloudReady=false;setAppAccess(null,false);}
+});
 if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body>
