@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "furat-ai-v13";
+const CACHE_NAME = "furat-ai-v14-auth";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -27,6 +27,8 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
 
   if (request.method !== "GET") return;
+  /* لا نخزّن أي استجابة خارجية أو بيانات API؛ لمنع تسرب بيانات الجلسات بين المستخدمين */
+  if (new URL(request.url).origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(request)
