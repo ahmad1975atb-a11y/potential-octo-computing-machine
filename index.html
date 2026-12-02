@@ -115,6 +115,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 
 /* بوابة الحسابات: لا يظهر محتوى التطبيق قبل تسجيل الدخول */
 body:not(.authenticated) header,body:not(.authenticated) main{display:none!important}
+body.authenticated #authGate{display:none!important}
 #authGate{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#172b47 0,#081321 65%)}
 #authGate .auth-card{width:min(480px,100%);background:#111f33;border:1px solid #6c5a39;border-radius:20px;padding:22px;box-shadow:0 18px 45px #0007}
 #authGate h1{color:var(--gold);margin:0 0 8px}
@@ -351,6 +352,14 @@ async function loadPrivateWorkspace(){
  }else{
   /* حساب جديد: لا نرث بيانات الجهاز السابق حتى لا تختلط خصوصية المستخدمين */
   memorySections={};conversations=[];history=[];activeConversationId="";
+  if(!localStorage.getItem("furat_ai_pre_auth_backup_v1")){
+   localStorage.setItem("furat_ai_pre_auth_backup_v1",JSON.stringify({
+    memory:localStorage.getItem("furat_ai_memory_v1"),
+    history:localStorage.getItem("furat_ai_history_v2"),
+    conversations:localStorage.getItem("furat_ai_conversations_v1"),
+    activeConversation:localStorage.getItem("furat_ai_active_conversation_v1")
+   }));
+  }
   localStorage.removeItem("furat_ai_memory_v1");
   localStorage.removeItem("furat_ai_history_v2");
   localStorage.removeItem("furat_ai_conversations_v1");
@@ -418,7 +427,7 @@ if(!conversations.length){
  history=Array.isArray(active.history)?active.history:[];
 }
 function persistConversations(){
- try{localStorage.setItem(CONVERSATIONS,JSON.stringify(conversations));localStorage.setItem(ACTIVE_CONVERSATION,activeConversationId);return true;}
+ try{localStorage.setItem(CONVERSATIONS,JSON.stringify(conversations));localStorage.setItem(ACTIVE_CONVERSATION,activeConversationId);queuePrivateCloudSave();return true;}
  catch(e){$("status").textContent="تعذر حفظ المحادثات؛ قد تكون مساحة التخزين ممتلئة.";return false;}
 }
 function renderConversationControls(){
@@ -623,7 +632,10 @@ function renderKnowledge(){
   const actions=document.createElement("div");actions.className="tools";
   const edit=document.createElement("button");edit.textContent="تعديل";edit.addEventListener("click",()=>{editingKnowledgeId=item.id;$("kbTitle").value=item.title;$("kbCategory").value=item.category;$("kbContent").value=item.content;$("kbSource").value=item.source||"";$("kbVerification").value=item.verification||"يحتاج إلى تحقق";$("kbSaveBtn").textContent="حفظ التعديلات";$("kbCancelBtn").classList.remove("hidden");$("kbTitle").focus();});
   const del=document.createElement("button");del.textContent="حذف";del.addEventListener("click",()=>{if(confirm("هل تريد حذف هذه المادة من قاعدة المعرفة؟")){knowledge=knowledge.filter(x=>x.id!==item.id);if(persistKnowledge())renderKnowledge();}});
-  actions.append(edit,del);card.append(h,cat,body,source,verification,date,actions);list.append(card);
+  if(isFuratAdmin)actions.append(edit,del);
+  card.append(h,cat,body,source,verification,date);
+  if(isFuratAdmin)card.append(actions);
+  list.append(card);
  });
 }
 function resetKnowledgeForm(){editingKnowledgeId=null;$("kbTitle").value="";$("kbContent").value="";$("kbSource").value="";$("kbVerification").value="يحتاج إلى تحقق";$("kbSaveBtn").textContent="إضافة إلى قاعدة المعرفة";$("kbCancelBtn").classList.add("hidden");}
