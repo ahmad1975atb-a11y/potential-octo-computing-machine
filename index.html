@@ -357,7 +357,8 @@ async function loadPrivateWorkspace(){
     memory:localStorage.getItem("furat_ai_memory_v1"),
     history:localStorage.getItem("furat_ai_history_v2"),
     conversations:localStorage.getItem("furat_ai_conversations_v1"),
-    activeConversation:localStorage.getItem("furat_ai_active_conversation_v1")
+    activeConversation:localStorage.getItem("furat_ai_active_conversation_v1"),
+    knowledge:localStorage.getItem("furat_ai_knowledge_v1")
    }));
   }
   localStorage.removeItem("furat_ai_memory_v1");
@@ -410,6 +411,7 @@ async function startAuthenticatedSession(user){
 }
 
 const $=id=>document.getElementById(id);
+function userScopedKey(key){return currentUser?key+"_"+currentUser.id:key;}
 const KEY="furat_ai_gemini_key_v2", MODEL="furat_ai_model_v2", HISTORY="furat_ai_history_v2", MEMORY="furat_ai_memory_v1";
 let history=[];
 try{history=JSON.parse(localStorage.getItem(HISTORY)||"[]");if(!Array.isArray(history))history=[];}catch(e){history=[];}
@@ -534,10 +536,10 @@ function speak(text){
 function stopVoice(){if(recognition){try{recognition.stop();}catch(e){}}if("speechSynthesis"in window)speechSynthesis.cancel();voiceMode=false;$("voiceBtn").textContent="🎙️ بدء التحدث";}
 async function send(){
  const text=$("prompt").value.trim();if(!text)return;
- const key=localStorage.getItem(KEY);if(!key){$("status").textContent="افتح الإعدادات وأضف مفتاح Gemini API أولاً.";$("settingsDialog").showModal();return;}
+ const key=localStorage.getItem(userScopedKey(KEY));if(!key){$("status").textContent="افتح الإعدادات وأضف مفتاح Gemini API أولاً.";$("settingsDialog").showModal();return;}
  $("prompt").value="";history.push({role:"user",text});saveHistory();render();
  $("sendBtn").disabled=true;$("status").textContent="الفرات AI يكتب الرد...";
- const model=(localStorage.getItem(MODEL)||"gemini-3.8-flash").trim();
+ const model=(localStorage.getItem(userScopedKey(MODEL))||"gemini-3.8-flash").trim();
  const contents=history.slice(-24).map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.text}]}));
  const relevantKnowledge=selectKnowledge(text);
  memoryText=compileMemoryText();
@@ -689,7 +691,7 @@ $("kbImportFile").addEventListener("change",async e=>{
 renderKnowledge();
 $("sendBtn").addEventListener("click",send);
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}});
-$("settingsBtn").addEventListener("click",()=>{$("apiKey").value=localStorage.getItem(KEY)||"";$("model").value=localStorage.getItem(MODEL)||"gemini-3.8-flash";$("settingsDialog").showModal();});
+$("settingsBtn").addEventListener("click",()=>{$("apiKey").value=localStorage.getItem(userScopedKey(KEY))||"";$("model").value=localStorage.getItem(userScopedKey(MODEL))||"gemini-3.8-flash";$("settingsDialog").showModal();});
 $("closeSettings").addEventListener("click",()=>$("settingsDialog").close());
 $("testConnection").addEventListener("click",async()=>{
  const key=$("apiKey").value.trim(),model=$("model").value.trim(),out=$("connectionTestStatus");
@@ -710,8 +712,8 @@ $("testConnection").addEventListener("click",async()=>{
  }catch(e){out.textContent="فشل الاختبار: "+e.message;}
  finally{btn.disabled=false;}
 });
-$("saveSettings").addEventListener("click",()=>{const key=$("apiKey").value.trim(),model=$("model").value.trim();if(!key){$("status").textContent="أدخل مفتاح Gemini API أولاً.";return;}if(!model){$("status").textContent="أدخل اسم النموذج.";return;}localStorage.setItem(KEY,key);localStorage.setItem(MODEL,model);$("settingsDialog").close();$("status").textContent="حُفظت الإعدادات على هذا المتصفح.";});
-$("deleteKey").addEventListener("click",()=>{localStorage.removeItem(KEY);$("apiKey").value="";$("status").textContent="حُذف المفتاح المحفوظ من هذا المتصفح.";});
+$("saveSettings").addEventListener("click",()=>{const key=$("apiKey").value.trim(),model=$("model").value.trim();if(!key){$("status").textContent="أدخل مفتاح Gemini API أولاً.";return;}if(!model){$("status").textContent="أدخل اسم النموذج.";return;}localStorage.setItem(userScopedKey(KEY),key);localStorage.setItem(userScopedKey(MODEL),model);$("settingsDialog").close();$("status").textContent="حُفظت الإعدادات على هذا المتصفح.";});
+$("deleteKey").addEventListener("click",()=>{localStorage.removeItem(userScopedKey(KEY));$("apiKey").value="";$("status").textContent="حُذف المفتاح المحفوظ من هذا المتصفح.";});
 function createConversation(){
  const id="conv-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
  conversations.push({id,title:"محادثة جديدة",updatedAt:new Date().toISOString(),history:[]});
@@ -747,7 +749,7 @@ $("clearBtn").addEventListener("click",()=>{if(confirm("مسح سجل هذه ا�
 $("voiceBtn").addEventListener("click",()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){$("status").textContent="التعرف على الكلام غير مدعوم في هذا المتصفح. استخدم Chrome المحدّث أو اكتب رسالتك.";return;}
- if(!localStorage.getItem(KEY)){$("status").textContent="أضف مفتاح Gemini API من الإعدادات أولاً.";$("settingsDialog").showModal();return;}
+ if(!localStorage.getItem(userScopedKey(KEY))){$("status").textContent="أضف مفتاح Gemini API من الإعدادات أولاً.";$("settingsDialog").showModal();return;}
  if(!recognition){recognition=new SR();recognition.lang="ar-SA";recognition.continuous=false;recognition.interimResults=false;
   recognition.onstart=()=>{$("voiceBtn").textContent="🎙️ أستمع إليك...";$("status").textContent="تحدث الآن باللغة العربية.";};
   recognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript?.trim();if(spoken){$("prompt").value=spoken;send();}};
