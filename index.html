@@ -563,7 +563,8 @@ async function send(){
  const text=$("prompt").value.trim();if(!text)return;
  const key=localStorage.getItem(userScopedKey(KEY));
  $("prompt").value="";history.push({role:"user",text});saveHistory();render();
- if(/^(مرحبا|مرحباً|اهلا|أهلا|أهلاً|السلام عليكم|وعليكم السلام|صباح الخير|مساء الخير|hi|hello)[!！.。؟?\s]*$/iu.test(text)){
+ const greetingText=text.normalize("NFKC").replace(/[\u064B-\u065F\u0670ـ]/g,"").replace(/[أإآ]/g,"ا").trim().toLowerCase();
+ if(/^(مرحبا|اهلا|السلام عليكم|وعليكم السلام|صباح الخير|مساء الخير|hi|hello)(?:[!！.。؟?\s]*)$/iu.test(greetingText)){
   const answer="أهلاً بك في الفرات AI. أنا هنا لمساعدتك في الحوار والبحث والتحليل والتوثيق، مع الحرص على الدقة وعدم اختلاق المعلومات أو المصادر. كيف أستطيع مساعدتك اليوم؟";
   history.push({role:"assistant",text:answer});saveHistory();render();$("status").textContent=key?"الفرات AI جاهز للمحادثة.":"تم الرد على التحية محلياً؛ توليد الإجابات المعرفية يحتاج إلى ربط نموذج الذكاء الاصطناعي.";
   if(voiceMode)speak(answer);$("prompt").focus();return;
