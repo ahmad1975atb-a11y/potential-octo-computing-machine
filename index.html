@@ -690,6 +690,7 @@ $("kbImportFile").addEventListener("change",async e=>{
   if(!Array.isArray(items))throw new Error("تنسيق الملف غير صحيح.");
   const valid=items.filter(x=>x&&typeof x.title==="string"&&x.title.trim()&&typeof x.content==="string"&&x.content.trim());
   if(!valid.length)throw new Error("لا توجد مواد صالحة في الملف.");
+  const previous=knowledge.slice();
   const fingerprints=new Set(knowledge.map(x=>[x.title,x.category,x.content].join("|")));
   const ids=new Set(knowledge.map(x=>String(x.id)));let added=0;
   valid.forEach(x=>{
@@ -701,7 +702,6 @@ $("kbImportFile").addEventListener("change",async e=>{
    const now=new Date().toISOString();knowledge.unshift({id,title:x.title.trim(),category,content:x.content.trim(),source:typeof x.source==="string"?x.source:"",verification:typeof x.verification==="string"?x.verification:"يحتاج إلى تحقق",createdAt:x.createdAt||now,updatedAt:x.updatedAt||now});added++;
   });
   if(added){
-   const previous=knowledge.slice();
    if(await persistKnowledge()){renderKnowledge();$("kbStatus").textContent="استوردنا "+added+" مادة جديدة، مع الحفاظ على المواد الموجودة.";}
    else{knowledge=previous;renderKnowledge();}
   }else $("kbStatus").textContent="لم تُضف مواد جديدة؛ المواد موجودة مسبقاً.";
