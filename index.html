@@ -226,7 +226,7 @@ body.is-admin .admin-only.tools{display:flex!important}
    <button id="stopBtn">إيقاف الصوت</button>
    <button id="clearBtn">مسح سجل المحادثة</button>
   </div>
-  <div class="status" id="status">أضف مفتاح Gemini API من الإعدادات لتفعيل الردود الذكية. المحادثة الصوتية تعتمد على دعم المتصفح للميكروفون.</div>
+  <div class="status" id="status">الوضع المجاني المحلي يعمل دون مفتاح: يحفظ المواد ويبحث في قاعدة المعرفة. لتوليد إجابات جديدة يمكن إضافة مفتاح Gemini اختيارياً.</div>
   <div class="panel" style="margin-top:12px;background:#0d1a2a">
    <h2>ذاكرة الفرات الخاصة</h2>
    <p class="small">احفظ هنا معلومات أو تفضيلات تريد من المساعد مراعاتها في المحادثات القادمة. تُخزّن على هذا الجهاز والمتصفح فقط، ولا تُرفع إلى المستودع.</p>
@@ -294,7 +294,7 @@ body.is-admin .admin-only.tools{display:flex!important}
 
 <dialog id="settingsDialog">
  <h2>إعدادات الفرات AI</h2>
- <label for="apiKey">مفتاح Gemini API</label>
+ <label for="apiKey">مفتاح Gemini API (اختياري)</label>
  <input id="apiKey" type="password" autocomplete="off" placeholder="ألصق مفتاح API هنا">
  <label for="model">اسم النموذج</label>
  <input id="model" value="gemini-3.8-flash" dir="ltr">
@@ -557,8 +557,21 @@ async function fetchGeminiWithRetry(url,options){
 }
 async function send(){
  const text=$("prompt").value.trim();if(!text)return;
- const key=localStorage.getItem(userScopedKey(KEY));if(!key){$("status").textContent="افتح الإعدادات وأضف مفتاح Gemini API أولاً.";$("settingsDialog").showModal();return;}
+ const key=localStorage.getItem(userScopedKey(KEY));
  $("prompt").value="";history.push({role:"user",text});saveHistory();render();
+ if(!key){
+  $("sendBtn").disabled=true;$("status").textContent="يبحث الفرات AI محلياً في قاعدة معرفتك...";
+  try{
+   const found=await selectKnowledge(text);
+   const answer=found
+    ? "الوضع المجاني المحلي مفعّل دون مفتاح API.\n\nوجدت مواد محفوظة ذات صلة في قاعدة المعرفة:\n"+found+"\n\nتنبيه: هذا بحث محلي في المواد المحفوظة، وليس إجابة مولّدة من نموذج ذكاء اصطناعي؛ تحقّق من المصادر قبل اعتماد المعلومات."
+    : "الوضع المجاني المحلي مفعّل دون مفتاح API.\n\nلم أعثر على مادة مطابقة بوضوح في قاعدة المعرفة. أستطيع في هذا الوضع حفظ المواد وتنظيمها والبحث النصي فيها، لكن إنشاء إجابات تحليلية جديدة يحتاج إلى نموذج ذكاء اصطناعي خارجي. لم أختلق إجابة أو مصدراً.";
+   history.push({role:"assistant",text:answer});saveHistory();render();$("status").textContent="اكتمل البحث المحلي دون مفتاح أو تكلفة API.";
+   if(voiceMode)speak(answer);
+  }catch(e){history.push({role:"assistant",text:"تعذر إكمال البحث المحلي: "+e.message});saveHistory();render();$("status").textContent="تعذر إكمال البحث المحلي."}
+  finally{$("sendBtn").disabled=false;$("prompt").focus();}
+  return;
+ }
  $("sendBtn").disabled=true;$("status").textContent="الفرات AI يكتب الرد...";
  const model=(localStorage.getItem(userScopedKey(MODEL))||"gemini-3.8-flash").trim();
  const contents=history.slice(-24).map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.text}]}));
@@ -690,7 +703,7 @@ $("kbSaveBtn").addEventListener("click",async()=>{
 });
 $("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
 $("kbSearch").addEventListener("input",()=>{semanticKnowledgeRankedIds=null;renderKnowledge();});
-$("kbSemanticSearchBtn").addEventListener("click",async()=>{const q=$("kbSearch").value.trim(),key=localStorage.getItem(userScopedKey(KEY)),btn=$("kbSemanticSearchBtn");if(!q){$("kbStatus").textContent="اكتب سؤالاً أو عبارة أولاً.";return;}if(!key){$("kbStatus").textContent="أضف مفتاح Gemini API من الإعدادات لتفعيل البحث الدلالي.";return;}btn.disabled=true;$("kbStatus").textContent="جارٍ تحليل المعنى ومقارنته بمواد قاعدة المعرفة...";try{semanticKnowledgeRankedIds=await rankKnowledgeSemantically(q,key);renderKnowledge();if(!semanticKnowledgeRankedIds.length)$("kbStatus").textContent="لم يعثر البحث الدلالي على مواد ذات صلة كافية.";}catch(e){semanticKnowledgeRankedIds=null;$("kbStatus").textContent="تعذر البحث الدلالي: "+e.message+" · يمكنك استخدام البحث النصي المعتاد.";}finally{btn.disabled=false;}});
+$("kbSemanticSearchBtn").addEventListener("click",async()=>{const q=$("kbSearch").value.trim(),key=localStorage.getItem(userScopedKey(KEY)),btn=$("kbSemanticSearchBtn");if(!q){$("kbStatus").textContent="اكتب سؤالاً أو عبارة أولاً.";return;}if(!key){$("kbStatus").textContent="البحث النصي المحلي متاح دون مفتاح؛ البحث الدلالي يحتاج إلى مفتاح Gemini اختياري.";return;}btn.disabled=true;$("kbStatus").textContent="جارٍ تحليل المعنى ومقارنته بمواد قاعدة المعرفة...";try{semanticKnowledgeRankedIds=await rankKnowledgeSemantically(q,key);renderKnowledge();if(!semanticKnowledgeRankedIds.length)$("kbStatus").textContent="لم يعثر البحث الدلالي على مواد ذات صلة كافية.";}catch(e){semanticKnowledgeRankedIds=null;$("kbStatus").textContent="تعذر البحث الدلالي: "+e.message+" · يمكنك استخدام البحث النصي المعتاد.";}finally{btn.disabled=false;}});
 
 $("kbCategoryFilter").addEventListener("change",()=>{semanticKnowledgeRankedIds=null;renderKnowledge();});
 $("kbVerificationFilter").addEventListener("change",()=>{semanticKnowledgeRankedIds=null;renderKnowledge();});
