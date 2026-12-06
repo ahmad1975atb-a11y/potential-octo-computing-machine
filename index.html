@@ -260,7 +260,7 @@ body.is-admin .admin-only.tools{display:flex!important}
    <select id="kbVerification"><option value="موثق بمصدر">موثق بمصدر</option><option value="شهادة شخصية">شهادة شخصية</option><option value="رواية متداولة">رواية متداولة</option><option value="يحتاج إلى تحقق" selected>يحتاج إلى تحقق</option></select>
    <div class="tools"><button class="primary" id="kbSaveBtn">إضافة إلى قاعدة المعرفة</button><button id="kbCancelBtn" class="hidden">إلغاء التعديل</button></div>
    <label for="kbSearch">البحث في المواد المحفوظة</label>
-   <input id="kbSearch" placeholder="ابحث بالعنوان أو المحتوى أو التصنيف...">
+   <input id="kbSearch" placeholder="ابحث بكلمة أو عبارة؛ مثال: الجسر المعلّق أو وثائق المحافظة..."><div class="tools" style="margin-top:8px"><select id="kbCategoryFilter" aria-label="تصفية حسب التصنيف"><option value="">كل التصنيفات</option></select><select id="kbVerificationFilter" aria-label="تصفية حسب حالة التوثيق"><option value="">كل حالات التوثيق</option><option value="موثق بمصدر">موثق بمصدر</option><option value="شهادة شخصية">شهادة شخصية</option><option value="رواية متداولة">رواية متداولة</option><option value="يحتاج إلى تحقق">يحتاج إلى تحقق</option></select></div>
    <div class="small" id="kbStatus" aria-live="polite"></div>
    <div class="tools" style="margin-top:10px"><button id="kbExportBtn">تصدير نسخة احتياطية</button><label for="kbImportFile" style="margin:0">اختر ملف النسخة الاحتياطية</label><input id="kbImportFile" type="file" accept=".json,application/json" style="max-width:260px;padding:7px"></div>
    <p class="small">الاستيراد يضيف المواد الجديدة ولا يحذف المواد الموجودة. احتفظ بنسخة احتياطية دورياً.</p>
@@ -634,11 +634,43 @@ async function persistKnowledge(){
  $("kbStatus").textContent="تم حفظ التغييرات دون مسح قاعدة المعرفة كاملة.";
  return true;
 }
+function normalizeKnowledgeText(value){
+ return String(value||"").toLocaleLowerCase("ar")
+  .normalize("NFD").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"")
+  .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+  .replace(/[ؤئ]/g,"ء").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+}
 function renderKnowledge(){
- const q=$("kbSearch").value.trim().toLowerCase(),list=$("kbList");list.replaceChildren();
- const found=knowledge.filter(x=>[x.title,x.category,x.content,x.source,x.verification].join(" ").toLowerCase().includes(q));
- $("kbStatus").textContent="عدد المواد المحفوظة: "+knowledge.length+" · نتائج البحث: "+found.length;
- if(!found.length){const p=document.createElement("p");p.className="small";p.textContent="لا توجد مواد مطابقة. أضف مادة جديدة أو غيّر كلمات البحث.";list.append(p);return;}
+ const q=normalizeKnowledgeText($("kbSearch").value),tokens=[...new Set(q.split(/\\s+/).filter(w=>w.length>1))];
+ const categoryFilter=$("kbCategoryFilter").value,verificationFilter=$("kbVerificationFilter").value;
+ const list=$("kbList");list.replaceChildren();
+ const categorySelect=$("kbCategoryFilter"),selectedCategory=categorySelect.value;
+ const categories=[...new Set(knowledge.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
+ categorySelect.replaceChildren(new Option("كل التصنيفات",""));
+ categories.forEach(category=>categorySelect.add(new Option(category,category)));
+ categorySelect.value=categories.includes(selectedCategory)?selectedCategory:"";
+ const ranked=knowledge.map(item=>{
+  const title=normalizeKnowledgeText(item.title),category=normalizeKnowledgeText(item.category);
+  const body=normalizeKnowledgeText(item.content),source=normalizeKnowledgeText(item.source);
+  const verification=normalizeKnowledgeText(item.verification);
+  const fields=[title,category,body,source,verification],all=fields.join(" ");
+  let score=0,matched=0;
+  tokens.forEach(token=>{
+   let hit=false;
+   if(title.includes(token)){score+=8;hit=true;}
+   if(category.includes(token)){score+=6;hit=true;}
+   if(source.includes(token)){score+=4;hit=true;}
+   if(body.includes(token)){score+=2;hit=true;}
+   if(verification.includes(token)){score+=1;hit=true;}
+   if(hit)matched++;
+  });
+  if(q&&all.includes(q))score+=12;
+  return {item,score,matched};
+ }).filter(x=>(!tokens.length||x.matched>0)&&(!categorySelect.value||x.item.category===categorySelect.value)&&(!verificationFilter||x.item.verification===verificationFilter))
+ .sort((a,b)=>b.score-a.score||(b.item.updatedAt||"").localeCompare(a.item.updatedAt||""));
+ const found=ranked.map(x=>x.item);
+ $("kbStatus").textContent="عدد المواد المحفوظة: "+knowledge.length+" · النتائج المطابقة: "+found.length+(tokens.length?" · مرتبة حسب صلة الكلمات بالعنوان والتصنيف والمحتوى والمصدر":"");
+ if(!found.length){const p=document.createElement("p");p.className="small";p.textContent="لا توجد مواد مطابقة لهذه الكلمات أو عوامل التصفية. جرّب كلمات أقصر أو أزل أحد المرشحات.";list.append(p);return;}
  found.forEach(item=>{
   const card=document.createElement("article");card.className="place";
   const h=document.createElement("h3");h.textContent=item.title;
@@ -673,6 +705,8 @@ $("kbSaveBtn").addEventListener("click",async()=>{
 });
 $("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
 $("kbSearch").addEventListener("input",renderKnowledge);
+$("kbCategoryFilter").addEventListener("change",renderKnowledge);
+$("kbVerificationFilter").addEventListener("change",renderKnowledge);
 $("kbExportBtn").addEventListener("click",()=>{
  const payload={format:"furat-ai-knowledge",version:2,exportedAt:new Date().toISOString(),items:knowledge};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
