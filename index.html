@@ -325,9 +325,32 @@ body.is-admin .admin-only.tools{display:flex!important}
   <button class="primary" id="saveSettings">حفظ الإعدادات</button>
  </div>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
+/* تحميل Supabase بالتتابع مع بديل تلقائي عند تعذر المصدر الأول */
+window.__supabaseReady = new Promise((resolve, reject) => {
+ const sources = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"
+ ];
+ let index = 0;
+ function loadNext(){
+  if(window.supabase && typeof window.supabase.createClient === "function"){resolve();return;}
+  if(index >= sources.length){reject(new Error("تعذر تحميل مكتبة Supabase من المصدرين"));return;}
+  const script=document.createElement("script");
+  script.src=sources[index++];
+  script.async=true;
+  script.onload=()=> {
+   if(window.supabase && typeof window.supabase.createClient === "function") resolve();
+   else loadNext();
+  };
+  script.onerror=loadNext;
+  document.head.appendChild(script);
+ }
+ loadNext();
+});
+</script>
+<script>
+window.__supabaseReady.then(function(){
 "use strict";
 window.addEventListener("error",function(event){
  const status=document.getElementById("authStatus");
@@ -931,6 +954,11 @@ sb.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"&&session?.user)showPasswordRecovery();
 });
 if("serviceWorker"in navigator){window.addEventListener("load",async()=>{try{const registration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});await registration.update();}catch(e){console.warn("تعذر تحديث نسخة التطبيق المثبتة.",e);}});}
+}).catch(function(error){
+ const status=document.getElementById("authStatus");
+ if(status) status.textContent="تعذر تحميل خدمة تسجيل الدخول. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة. ("+(error&&error.message?error.message:"خطأ غير معروف")+")";
+ console.error(error);
+});
 </script>
 </body>
 </html>
