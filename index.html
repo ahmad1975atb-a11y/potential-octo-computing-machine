@@ -636,12 +636,12 @@ async function persistKnowledge(){
 }
 function normalizeKnowledgeText(value){
  return String(value||"").toLocaleLowerCase("ar")
-  .normalize("NFD").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"")
+  .normalize("NFD").replace(/[\u064B-\u065F\u0670\u0640]/g,"")
   .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
-  .replace(/[ؤئ]/g,"ء").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  .replace(/[ؤئ]/g,"ء").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 }
 function renderKnowledge(){
- const q=normalizeKnowledgeText($("kbSearch").value),tokens=[...new Set(q.split(/\\s+/).filter(w=>w.length>1))];
+ const q=normalizeKnowledgeText($("kbSearch").value),tokens=[...new Set(q.split(/\s+/).filter(w=>w.length>1))];
  const categoryFilter=$("kbCategoryFilter").value,verificationFilter=$("kbVerificationFilter").value;
  const list=$("kbList");list.replaceChildren();
  const categorySelect=$("kbCategoryFilter"),selectedCategory=categorySelect.value;
