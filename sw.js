@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "furat-ai-v19-pwa-icon";
+const CACHE_NAME = "furat-ai-v20-greeting-fix";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
