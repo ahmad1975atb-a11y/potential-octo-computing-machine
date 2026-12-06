@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "furat-ai-v17-email-auth";
+const CACHE_NAME = "furat-ai-v18-supabase-fix";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
