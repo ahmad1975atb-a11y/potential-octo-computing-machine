@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "furat-ai-v24-login-diagnostics";
+const CACHE_NAME = "furat-ai-v25-supabase-loader-fix";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
