@@ -329,6 +329,14 @@ body.is-admin .admin-only.tools{display:flex!important}
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
+window.addEventListener("error",function(event){
+ const status=document.getElementById("authStatus");
+ if(status)status.textContent="تعذر تشغيل أحد أجزاء البرنامج: "+(event.message||"خطأ JavaScript")+" — حدّث الصفحة ثم حاول مجدداً.";
+});
+window.addEventListener("unhandledrejection",function(event){
+ const status=document.getElementById("authStatus");
+ if(status)status.textContent="تعذر إكمال الاتصال: "+(event.reason&&event.reason.message?event.reason.message:String(event.reason||"خطأ غير معروف"));
+});
 const SUPABASE_URL = "https://zftzrqgshxqprvzcword.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_SZgUpgtiulDdJpBaVR0SQw_R4YhrAhc";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
