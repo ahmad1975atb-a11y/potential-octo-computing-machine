@@ -136,6 +136,8 @@ body.is-admin .admin-only.tools{display:flex!important}
   <div class="brandmark" style="margin-bottom:14px">ف</div>
   <h1>الفرات AI</h1>
   <p>مساحة خاصة. سجّل الدخول لاستخدام المساعد وحفظ محادثاتك وذاكرتك بشكل مستقل.</p>
+  <button class="primary" id="authGoogle" type="button" style="width:100%;margin:12px 0 4px;background:#f4efe4;color:#172238">المتابعة باستخدام Google</button>
+  <div class="small" style="text-align:center;margin:4px 0 10px">أو سجّل باستخدام البريد الإلكتروني</div>
   <label for="authEmail">البريد الإلكتروني</label>
   <input id="authEmail" type="email" autocomplete="email" dir="ltr" placeholder="name@example.com">
   <label for="authPassword">كلمة المرور</label>
@@ -766,6 +768,20 @@ document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click
 persistConversations();
 renderConversationControls();
 render();
+$("authGoogle").addEventListener("click",async()=>{
+ $("authGoogle").disabled=true;
+ setAuthStatus("جارٍ تحويلك إلى Google لتسجيل الدخول...");
+ try{
+  const {error}=await sb.auth.signInWithOAuth({
+   provider:"google",
+   options:{redirectTo:window.location.href.split("#")[0]}
+  });
+  if(error)throw error;
+ }catch(e){
+  setAuthStatus("تعذر بدء تسجيل الدخول بواسطة Google: "+e.message+" · تحقق من تفعيل Google ضمن Authentication > Sign In / Providers في Supabase.");
+  $("authGoogle").disabled=false;
+ }
+});
 $("authSignIn").addEventListener("click",async()=>{
  const email=$("authEmail").value.trim(),password=$("authPassword").value;
  if(!email||!password){setAuthStatus("أدخل البريد الإلكتروني وكلمة المرور.");return;}
