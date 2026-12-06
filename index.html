@@ -145,6 +145,7 @@ body.is-admin .admin-only.tools{display:flex!important}
    <button class="primary" id="authSignIn">تسجيل الدخول</button>
    <button id="authSignUp">إنشاء حساب جديد</button>
   </div>
+  <button id="authResetPassword" type="button" style="width:100%;margin-top:9px">نسيت كلمة المرور؟ إرسال رابط إعادة التعيين</button>
   <div class="auth-status" id="authStatus" role="status" aria-live="polite">كل مستخدم يرى بياناته الخاصة. إدارة قاعدة المعرفة محصورة بحساب المدير الذي تعيّنه أنت.</div>
  </div>
 </div>
@@ -786,9 +787,20 @@ $("authSignUp").addEventListener("click",async()=>{
   const {data,error}=await sb.auth.signUp({email,password});
   if(error)throw error;
   if(data.session)await startAuthenticatedSession(data.user);
-  else setAuthStatus("أُرسل رابط تأكيد إلى بريدك الإلكتروني. افتحه ثم ارجع إلى هنا وسجّل الدخول.");
+  else setAuthStatus("أُرسل رابط تأكيد إلى بريدك الإلكتروني. افتحه ثم ارجع إلى هنا وسجّل الدخول. إذا لم يصل، افحص البريد غير المرغوب فيه.");
  }catch(e){setAuthStatus("تعذر إنشاء الحساب: "+e.message);}
  finally{$("authSignIn").disabled=false;$("authSignUp").disabled=false;}
+});
+$("authResetPassword").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim();
+ if(!email){setAuthStatus("اكتب بريدك الإلكتروني أولاً، ثم اضغط إرسال رابط إعادة التعيين.");$("authEmail").focus();return;}
+ const btn=$("authResetPassword");btn.disabled=true;setAuthStatus("جارٍ إرسال رابط إعادة تعيين كلمة المرور...");
+ try{
+  const {error}=await sb.auth.resetPasswordForEmail(email);
+  if(error)throw error;
+  setAuthStatus("إذا كان هذا البريد مسجلاً، فسيصلك رابط إعادة تعيين كلمة المرور. افحص الوارد والبريد غير المرغوب فيه.");
+ }catch(e){setAuthStatus("تعذر إرسال رابط إعادة التعيين: "+e.message);}
+ finally{btn.disabled=false;}
 });
 $("signOutBtn").addEventListener("click",async()=>{
  cloudReady=false;setAppAccess(null,false);
