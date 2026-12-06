@@ -147,6 +147,15 @@ body.is-admin .admin-only.tools{display:flex!important}
   </div>
   <button id="authResetPassword" type="button" style="width:100%;margin-top:9px">نسيت كلمة المرور؟ إرسال رابط إعادة التعيين</button>
   <div class="auth-status" id="authStatus" role="status" aria-live="polite">كل مستخدم يرى بياناته الخاصة. إدارة قاعدة المعرفة محصورة بحساب المدير الذي تعيّنه أنت.</div>
+  <div id="authRecoveryPanel" class="hidden" style="margin-top:14px">
+   <h2 style="font-size:17px">تعيين كلمة مرور جديدة</h2>
+   <label for="recoveryPassword">كلمة المرور الجديدة</label>
+   <input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="ثمانية أحرف على الأقل">
+   <label for="recoveryPasswordConfirm">تأكيد كلمة المرور</label>
+   <input id="recoveryPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور">
+   <button id="saveRecoveryPassword" class="primary" type="button" style="width:100%;margin-top:12px">حفظ كلمة المرور الجديدة</button>
+   <div id="recoveryStatus" class="auth-status" role="status" aria-live="polite">أدخل كلمة مرور جديدة لحسابك.</div>
+  </div>
  </div>
 </div>
 <div id="accountBar" class="hidden">
@@ -380,6 +389,7 @@ async function loadSharedKnowledge(){
  const {data,error}=await sb.from("knowledge_items").select("*").order("updated_at",{ascending:false});
  if(error)throw error;
  knowledge=(data||[]).map(x=>({id:x.id,title:x.title,category:x.category,content:x.content,source:x.source||"",verification:x.verification||"يحتاج إلى تحقق",createdAt:x.created_at,updatedAt:x.updated_at}));
+ knownSharedKnowledgeIds=new Set(knowledge.map(x=>String(x.id)));
  localStorage.setItem("furat_ai_knowledge_v1",JSON.stringify(knowledge));
  renderKnowledge();
  const form=document.querySelector("#knowledge .panel");
@@ -603,21 +613,25 @@ $("memoryImportFile").addEventListener("change",async e=>{
 });
 const KB="furat_ai_knowledge_v1";
 let knowledge=[],editingKnowledgeId=null;
+let knownSharedKnowledgeIds=new Set();
 try{knowledge=JSON.parse(localStorage.getItem(KB)||"[]");if(!Array.isArray(knowledge))knowledge=[];}catch(e){knowledge=[];}
-function persistKnowledge(){
- if(!isFuratAdmin){$("kbStatus").textContent="هذه الصلاحية متاحة لمدير البرنامج فقط.";return false;}
+async function persistKnowledge(){
+ if(!isFuratAdmin||!currentUser||!cloudReady){$("kbStatus").textContent="تعذر الحفظ: تحقق من اتصال حساب المدير بالخادم.";return false;}
+ const rows=knowledge.map(x=>({id:String(x.id),title:x.title,category:x.category,content:x.content,source:x.source||"",verification:x.verification||"يحتاج إلى تحقق",created_at:x.createdAt||new Date().toISOString(),updated_at:x.updatedAt||new Date().toISOString()}));
+ if(rows.length){
+  const {error}=await sb.from("knowledge_items").upsert(rows,{onConflict:"id"});
+  if(error){$("kbStatus").textContent="تعذر حفظ المواد على الخادم: "+error.message;return false;}
+ }
+ const currentIds=new Set(rows.map(x=>String(x.id)));
+ const removedIds=[...knownSharedKnowledgeIds].filter(id=>!currentIds.has(id));
+ if(removedIds.length){
+  const {error}=await sb.from("knowledge_items").delete().in("id",removedIds);
+  if(error){$("kbStatus").textContent="حُفظت التعديلات، لكن تعذر حذف بعض المواد: "+error.message;return false;}
+ }
+ knownSharedKnowledgeIds=currentIds;
  try{localStorage.setItem(KB,JSON.stringify(knowledge));}
- catch(e){$("kbStatus").textContent="تعذر الحفظ المحلي.";return false;}
- (async()=>{
-  const {error:delError}=await sb.from("knowledge_items").delete().neq("id","__never_match__");
-  if(delError){$("kbStatus").textContent="رفض الخادم التعديل: "+delError.message;return;}
-  if(knowledge.length){
-   const rows=knowledge.map(x=>({id:String(x.id),title:x.title,category:x.category,content:x.content,source:x.source||"",verification:x.verification||"يحتاج إلى تحقق",created_at:x.createdAt||new Date().toISOString(),updated_at:x.updatedAt||new Date().toISOString()}));
-   const {error}=await sb.from("knowledge_items").insert(rows);
-   if(error){$("kbStatus").textContent="تعذر حفظ قاعدة المعرفة على الخادم: "+error.message;return;}
-  }
-  $("kbStatus").textContent="تم حفظ قاعدة المعرفة المشتركة على الخادم.";
- })();
+ catch(e){$("kbStatus").textContent="حُفظت المواد على الخادم، لكن تعذر تحديث النسخة المحلية.";}
+ $("kbStatus").textContent="تم حفظ التغييرات دون مسح قاعدة المعرفة كاملة.";
  return true;
 }
 function renderKnowledge(){
@@ -635,7 +649,7 @@ function renderKnowledge(){
   const date=document.createElement("div");date.className="small";date.textContent="آخر تحديث: "+(item.updatedAt?new Date(item.updatedAt).toLocaleDateString("ar-EG"):"غير محدد");
   const actions=document.createElement("div");actions.className="tools";
   const edit=document.createElement("button");edit.textContent="تعديل";edit.addEventListener("click",()=>{editingKnowledgeId=item.id;$("kbTitle").value=item.title;$("kbCategory").value=item.category;$("kbContent").value=item.content;$("kbSource").value=item.source||"";$("kbVerification").value=item.verification||"يحتاج إلى تحقق";$("kbSaveBtn").textContent="حفظ التعديلات";$("kbCancelBtn").classList.remove("hidden");$("kbTitle").focus();});
-  const del=document.createElement("button");del.textContent="حذف";del.addEventListener("click",()=>{if(confirm("هل تريد حذف هذه المادة من قاعدة المعرفة؟")){knowledge=knowledge.filter(x=>x.id!==item.id);if(persistKnowledge())renderKnowledge();}});
+  const del=document.createElement("button");del.textContent="حذف";del.addEventListener("click",async()=>{if(!confirm("هل تريد حذف هذه المادة من قاعدة المعرفة؟"))return;const previous=knowledge.slice();knowledge=knowledge.filter(x=>x.id!==item.id);if(await persistKnowledge())renderKnowledge();else{knowledge=previous;renderKnowledge();}});
   if(isFuratAdmin)actions.append(edit,del);
   card.append(h,cat,body,source,verification,date);
   if(isFuratAdmin)card.append(actions);
@@ -648,13 +662,14 @@ function selectKnowledge(question){
  return knowledge.map(item=>{const hay=(item.title+" "+item.category+" "+item.content+" "+(item.source||"")).toLowerCase();const score=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);return {item,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>"العنوان: "+x.item.title+"\nالتصنيف: "+x.item.category+"\nالمحتوى: "+x.item.content+"\nالمصدر: "+(x.item.source||"غير محدد")+"\nحالة التوثيق: "+(x.item.verification||"غير محدد")).join("\n\n---\n\n").slice(0,18000);
 }
 
-$("kbSaveBtn").addEventListener("click",()=>{
+$("kbSaveBtn").addEventListener("click",async()=>{
  if(!isFuratAdmin){$("kbStatus").textContent="الإضافة والتعديل للمدير فقط.";return;}
  const title=$("kbTitle").value.trim(),content=$("kbContent").value.trim();
  if(!title||!content){$("kbStatus").textContent="أدخل عنوان المادة ومحتواها أولاً.";return;}
- const now=new Date().toISOString(),old=editingKnowledgeId?knowledge.find(x=>x.id===editingKnowledgeId):null;const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),verification:$("kbVerification").value,createdAt:old?.createdAt||now,updatedAt:now};
+ const previous=knowledge.slice(),now=new Date().toISOString(),old=editingKnowledgeId?knowledge.find(x=>x.id===editingKnowledgeId):null;const item={id:editingKnowledgeId||String(Date.now()),title,category:$("kbCategory").value,content,source:$("kbSource").value.trim(),verification:$("kbVerification").value,createdAt:old?.createdAt||now,updatedAt:now};
  if(editingKnowledgeId)knowledge=knowledge.map(x=>x.id===editingKnowledgeId?item:x);else knowledge.unshift(item);
- if(persistKnowledge()){resetKnowledgeForm();renderKnowledge();$("kbStatus").textContent="تم حفظ المادة بنجاح على هذا الجهاز.";}
+ if(await persistKnowledge()){resetKnowledgeForm();renderKnowledge();$("kbStatus").textContent="تم حفظ المادة بنجاح.";}
+ else{knowledge=previous;renderKnowledge();}
 });
 $("kbCancelBtn").addEventListener("click",resetKnowledgeForm);
 $("kbSearch").addEventListener("input",renderKnowledge);
@@ -685,8 +700,11 @@ $("kbImportFile").addEventListener("change",async e=>{
    ids.add(id);fingerprints.add(fingerprint);
    const now=new Date().toISOString();knowledge.unshift({id,title:x.title.trim(),category,content:x.content.trim(),source:typeof x.source==="string"?x.source:"",verification:typeof x.verification==="string"?x.verification:"يحتاج إلى تحقق",createdAt:x.createdAt||now,updatedAt:x.updatedAt||now});added++;
   });
-  if(added&&persistKnowledge()){renderKnowledge();$("kbStatus").textContent="استوردنا "+added+" مادة جديدة، مع الحفاظ على المواد الحالية.";}
-  else $("kbStatus").textContent="لم تُضف مواد جديدة؛ المواد موجودة مسبقاً.";
+  if(added){
+   const previous=knowledge.slice();
+   if(await persistKnowledge()){renderKnowledge();$("kbStatus").textContent="استوردنا "+added+" مادة جديدة، مع الحفاظ على المواد الموجودة.";}
+   else{knowledge=previous;renderKnowledge();}
+  }else $("kbStatus").textContent="لم تُضف مواد جديدة؛ المواد موجودة مسبقاً.";
  }catch(err){$("kbStatus").textContent="تعذر الاستيراد: "+err.message;}
  finally{e.target.value="";}
 });
@@ -796,12 +814,36 @@ $("authResetPassword").addEventListener("click",async()=>{
  if(!email){setAuthStatus("اكتب بريدك الإلكتروني أولاً، ثم اضغط إرسال رابط إعادة التعيين.");$("authEmail").focus();return;}
  const btn=$("authResetPassword");btn.disabled=true;setAuthStatus("جارٍ إرسال رابط إعادة تعيين كلمة المرور...");
  try{
-  const {error}=await sb.auth.resetPasswordForEmail(email);
+  const redirectTo=new URL("./",window.location.href).toString();
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo});
   if(error)throw error;
   setAuthStatus("إذا كان هذا البريد مسجلاً، فسيصلك رابط إعادة تعيين كلمة المرور. افحص الوارد والبريد غير المرغوب فيه.");
  }catch(e){setAuthStatus("تعذر إرسال رابط إعادة التعيين: "+e.message);}
  finally{btn.disabled=false;}
 });
+$("saveRecoveryPassword").addEventListener("click",async()=>{
+ const password=$("recoveryPassword").value,confirmPassword=$("recoveryPasswordConfirm").value;
+ const out=$("recoveryStatus"),btn=$("saveRecoveryPassword");
+ if(password.length<8){out.textContent="كلمة المرور يجب ألا تقل عن 8 أحرف.";return;}
+ if(password!==confirmPassword){out.textContent="كلمتا المرور غير متطابقتين.";return;}
+ btn.disabled=true;out.textContent="جارٍ تحديث كلمة المرور...";
+ try{
+  const {data,error}=await sb.auth.updateUser({password});
+  if(error)throw error;
+  $("authRecoveryPanel").classList.add("hidden");
+  out.textContent="تم تحديث كلمة المرور. جارٍ فتح حسابك...";
+  if(data.user)await startAuthenticatedSession(data.user);
+  setAuthStatus("تم تغيير كلمة المرور بنجاح. يمكنك الآن استخدام الفرات AI.");
+ }catch(e){out.textContent="تعذر تحديث كلمة المرور: "+e.message;}
+ finally{btn.disabled=false;}
+});
+function showPasswordRecovery(){
+ const ids=["authEmail","authPassword","authSignIn","authSignUp","authResetPassword","authStatus"];
+ ids.forEach(id=>{const el=$(id);if(el)el.classList.add("hidden");});
+ document.querySelectorAll('label[for="authEmail"],label[for="authPassword"]').forEach(el=>el.classList.add("hidden"));
+ $("authRecoveryPanel").classList.remove("hidden");
+ $("recoveryPassword").focus();
+}
 $("signOutBtn").addEventListener("click",async()=>{
  cloudReady=false;setAppAccess(null,false);
  const {error}=await sb.auth.signOut();
@@ -818,6 +860,7 @@ $("copyUserId").addEventListener("click",async()=>{
 })();
 sb.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){cloudReady=false;setAppAccess(null,false);}
+ if(event==="PASSWORD_RECOVERY"&&session?.user)showPasswordRecovery();
 });
 if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
